@@ -9,6 +9,7 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
       .fee-label { font-size: 12px; color: var(--muted); margin-top: -2px; margin-bottom: 6px; }
+    #profile-wallet [hidden] { display: none; }
     :root{
       --bg-1: #0e0f12;
       --bg-2: #131518;
@@ -615,6 +616,14 @@
           </div>
         </div>
 
+    <div class="card" id="profile-wallet">
+      <div style="font-weight:800;margin-bottom:8px" data-i18n="wallet_title">TON Wallet</div>
+      <div id="wallet-status" class="label" role="status" aria-live="polite"></div>
+      <div id="wallet-address" class="value" style="overflow-wrap:anywhere;margin-top:8px" hidden></div>
+      <button id="wallet-connect" class="btn" style="margin-top:10px" data-i18n="wallet_connect">Connect wallet</button>
+      <button id="wallet-disconnect" class="btn secondary" style="margin-top:10px" data-i18n="wallet_disconnect" hidden>Disconnect wallet</button>
+    </div>
+
     <div class="card" id="owner-panel-card" hidden>
       <div style="font-weight:800;margin-bottom:8px" data-i18n="owner_panel_title">Панель владельца</div>
       <a href="/admin/panel" class="btn" style="text-decoration:none;" data-i18n="owner_panel_open">Открыть панель</a>
@@ -767,6 +776,7 @@
     </section>
 
     <section id="buy-stars-page" class="page">
+      <p class="label" data-i18n="stars_price_note">Stars prices refresh from Fragment. Final payment may include conversion or network fees.</p>
       <div class="popular" id="stars-grid" aria-live="polite"></div>
     </section>
 
@@ -826,6 +836,7 @@
             <div id="payment-amount" style="font-size:15px;color:var(--muted);margin-bottom:22px">
               —
             </div>
+            <p class="label" data-i18n="ton_identification_note">TON payments include a small identifying amount shown in your wallet.</p>
             <div id="bonus-info" style="display:none;margin-bottom:10px;font-size:12px;color:var(--muted);"></div>
 
             <div class="actions">
@@ -940,6 +951,7 @@
 <script src="/js/tonconnect-ui.min.js"></script>
 <script src="/js/locales.js"></script>
 <script defer src="/js/owner-panel.js"></script>
+<script defer src="/js/profile-wallet.js"></script>
 <script src="/mini-app-config.js"></script>
 <script>
 
@@ -964,6 +976,7 @@ const BUILD_VERSION = "2026-02-26-01";
 let promoPercent = Number(localStorage.getItem('promoPercent') || 0);
 let promoCode = localStorage.getItem('promoCode') || "";
 let tonConnectUI = null;
+let starQuotes = new Map();
 let rateTier1 = 1.39;
 let rateTier2 = 1.37;
 let rateTier3 = 1.35;
@@ -990,10 +1003,19 @@ function formatRubPrice(value) {
   return `${normalized} ₽`;
 }
 
+function starsPriceNano(quantity) {
+  const raw = starQuotes.get(quantity);
+  const percent = Number(promoPercent);
+  if (!raw || !Number.isInteger(percent) || percent < 0 || percent >= 100) return null;
+  return ((BigInt(raw) * BigInt(100 - percent) + 99n) / 100n).toString();
+}
+
 function starsPrice(quantity) {
-  const base = quantity * getStarsRate(quantity);
-  const discounted = promoPercent > 0 ? base * (1 - promoPercent / 100) : base;
-  return formatRubPrice(discounted);
+  const nano = starsPriceNano(quantity);
+  if (!nano) return "—";
+  const value = BigInt(nano);
+  const fraction = String(value % 1000000000n).padStart(9, "0").replace(/0+$/, "");
+  return `${value / 1000000000n}${fraction ? "." + fraction : ""} TON`;
 }
 
 function clearPromo(reasonText = "") {
@@ -1367,13 +1389,35 @@ function refreshStarsPricing() {
       pkg.price = starsPrice(pkg.quantity);
     }
   });
+  if (currentPurchase?.product_type === "stars" && currentPurchase.quantity) {
+    currentPurchase.price = starsPrice(currentPurchase.quantity);
+    currentPurchase.expected_price_nano = starsPriceNano(currentPurchase.quantity);
+    document.getElementById("payment-amount").textContent = currentPurchase.price;
+  }
   renderPopular();
   renderGrid('stars-grid', starsPackages);
   applyStoreControls();
 }
 
+async function loadStarQuotes(extraQuantity = null) {
+  const quantities = [...new Set([...starsPackages.filter(p => p.quantity).map(p => p.quantity),
+    ...popularPackages.map(p => p.quantity), ...(extraQuantity ? [extraQuantity] : [])])];
+  try {
+    const params = new URLSearchParams();
+    quantities.forEach(q => params.append("quantity", q));
+    const data = await fetchJsonWithAuth(`/api/stars/quotes?${params}`);
+    if (!data?.quotes || quantities.some(q => !/^\d+$/.test(data.quotes[q] || ""))) throw new Error("Invalid quote");
+    starQuotes = new Map(quantities.map(q => [q, data.quotes[q]]));
+  } catch (_) {
+    starQuotes.clear();
+  }
+  refreshStarsPricing();
+  return extraQuantity ? Boolean(starsPriceNano(extraQuantity)) : starQuotes.size > 0;
+}
+
 document.getElementById("pay-cryptobot").onclick = async () => {
   if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
+  if (currentPurchase.product_type === "stars" && !currentPurchase.expected_price_nano) return alert(t("stars_price_unavailable"));
   if (currentPurchase.product_type !== "stars" && currentPurchase.product_type !== "gift" && currentPurchase.product_type !== "premium") {
     const msg = t("unsupported_product");
     alert(msg);
@@ -1399,12 +1443,18 @@ document.getElementById("pay-cryptobot").onclick = async () => {
         gift_hide_name: currentPurchase.gift_hide_name ?? null,
         gift_with_signature: currentPurchase.gift_with_signature ?? null,
         gift_signature: currentPurchase.gift_signature ?? null,
-        amount_rub: amountValue,
+        amount_rub: currentPurchase.product_type === "stars" ? 0 : amountValue,
+        expected_price_nano: currentPurchase.product_type === "stars" ? currentPurchase.expected_price_nano : null,
         currency: "USDT",
         promo_code: promoCode || null
       })
     });
 
+    if (response.status === 409) {
+      await loadStarQuotes(currentPurchase.quantity);
+      alert(t("stars_price_changed"));
+      return;
+    }
     const data = await response.json();
     console.log("Создан заказ:", data);
 
@@ -1447,6 +1497,7 @@ document.getElementById("pay-cryptobot").onclick = async () => {
 };
 
 async function startPlategaPayment(paymentMethod, paymentLabel) {
+  if (currentPurchase?.product_type === "stars" && !currentPurchase.expected_price_nano) return alert(t("stars_price_unavailable"));
   if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
   if (currentPurchase.product_type !== "stars" && currentPurchase.product_type !== "gift" && currentPurchase.product_type !== "premium") {
     const msg = t("unsupported_product");
@@ -1480,13 +1531,19 @@ async function startPlategaPayment(paymentMethod, paymentLabel) {
         gift_hide_name: currentPurchase.gift_hide_name ?? null,
         gift_with_signature: currentPurchase.gift_with_signature ?? null,
         gift_signature: currentPurchase.gift_signature ?? null,
-        amount_rub: amountValue,
+        amount_rub: currentPurchase.product_type === "stars" ? 0 : amountValue,
+        expected_price_nano: currentPurchase.product_type === "stars" ? currentPurchase.expected_price_nano : null,
         payment_method: paymentMethod,
         promo_code: promoCode || null
       })
     });
 
     if (!response.ok) {
+      if (response.status === 409) {
+        await loadStarQuotes(currentPurchase.quantity);
+        alert(t("stars_price_changed"));
+        return;
+      }
       const raw = await response.text();
       const errText = `Platega ${response.status}: ${raw.slice(0, 400)}`;
       localStorage.setItem("plategaLastError", errText);
@@ -1572,6 +1629,7 @@ document.getElementById("pay-sbp").onclick = () => startPlategaPayment(2, t("sbp
 
 document.getElementById("pay-ton").onclick = async () => {
   if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
+  if (currentPurchase.product_type === "stars" && !currentPurchase.expected_price_nano) return alert(t("stars_price_unavailable"));
   if (currentPurchase.product_type !== "stars" && currentPurchase.product_type !== "gift" && currentPurchase.product_type !== "premium") {
     const msg = t("unsupported_product");
     alert(msg);
@@ -1602,12 +1660,18 @@ document.getElementById("pay-ton").onclick = async () => {
         gift_hide_name: currentPurchase.gift_hide_name ?? null,
         gift_with_signature: currentPurchase.gift_with_signature ?? null,
         gift_signature: currentPurchase.gift_signature ?? null,
-        amount_rub: amountValue,
+        amount_rub: currentPurchase.product_type === "stars" ? 0 : amountValue,
+        expected_price_nano: currentPurchase.product_type === "stars" ? currentPurchase.expected_price_nano : null,
         promo_code: promoCode || null
       })
     });
 
     if (!response.ok) {
+      if (response.status === 409) {
+        await loadStarQuotes(currentPurchase.quantity);
+        alert(t("stars_price_changed"));
+        return;
+      }
       const raw = await response.text();
       console.error("TON Connect error:", response.status, raw);
       if (raw.includes("Invalid or expired promo")) {
@@ -2192,11 +2256,9 @@ function renderPopular(){
     const topChildren = [el('div',{class:'title',text:pkg.title})];
     if (pkg.badge) topChildren.push(el('div',{class:'badge',text:displayBadge(pkg.badge)}));
     const top=el('div',{class:'top-row'}, topChildren);
-  const perStar = (pkg.product_type === 'stars' && pkg.quantity) ? getStarsRate(pkg.quantity) : null;
   const priceWrap = el('div',{class:'price-wrap'},[
-      el('div',{class:'price',text:pkg.price}),
-      perStar !== null ? el('div',{class:'rate',text:`${perStar.toFixed(2)}/${t("per_star")}`}) : null
-    ].filter(Boolean));
+      el('div',{class:'price',text:pkg.price})
+    ]);
   const bottom=el('div',{style:'display:flex;justify-content:space-between;align-items:center'},[
       priceWrap,
       el('button',{class:'btn',text:'buy','data-i18n':'buy'})
@@ -2704,6 +2766,7 @@ async function loadRaffle(retries = 4) {
 // Рендер Stars и Premium
 function renderGrid(gridId, packages){
   const grid = document.getElementById(gridId);
+  const customValue = gridId === 'stars-grid' ? document.getElementById('stars-input-custom')?.value : null;
   grid.innerHTML = '';
 
   packages.forEach((pkg, i) => {
@@ -2727,16 +2790,21 @@ function renderGrid(gridId, packages){
         max: 20000
       });
       const btn = el('button', { class: 'btn', text: 'buy', 'data-i18n': 'buy' });
+      if (customValue != null) input.value = customValue;
 
       // Центрирование кнопки
       btn.style.alignSelf = 'center';
 
       // Событие покупки
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         let val = parseInt(input.value);
         if (isNaN(val) || val < 50) val = 50;
         if (val > 20000) val = 20000;
         input.value = val;
+        btn.disabled = true;
+        const available = await loadStarQuotes(val);
+        btn.disabled = false;
+        if (!available) { alert(t("stars_price_unavailable")); return; }
         openRecipientPage({
           id: "custom",
           title: `${val} ⭐`,
@@ -2790,11 +2858,9 @@ function renderGrid(gridId, packages){
 
         const top = el('div', { class: 'top-row' }, topChildren);
 
-        const perStar = (pkg.product_type === 'stars' && pkg.quantity) ? getStarsRate(pkg.quantity) : null;
         const priceWrap = el('div', { class: 'price-wrap' }, [
-          el('div', { class: 'price', text: pkg.price }),
-          perStar !== null ? el('div', { class: 'rate', text: `${perStar.toFixed(2)}/${t("per_star")}` }) : null
-        ].filter(Boolean));
+          el('div', { class: 'price', text: pkg.price })
+        ]);
         const bottom = el('div', { class: 'bottom-row' }, [
           priceWrap,
           el('button', { class: 'btn', text: 'buy', 'data-i18n': 'buy' })
@@ -2818,6 +2884,10 @@ function renderGrid(gridId, packages){
 
 // Функция открытия страницы получателя
 function openRecipientPage(pkg) {
+  if (pkg.product_type === "stars" && !starsPriceNano(pkg.quantity)) {
+    alert(t("stars_price_unavailable"));
+    return;
+  }
   if (storeControls.checkout_enabled === false
       || (pkg.product_type === "stars" && storeControls.stars_enabled === false)
       || (pkg.product_type === "gift" && storeControls.gifts_enabled === false)) {
@@ -2826,6 +2896,10 @@ function openRecipientPage(pkg) {
   }
 
   currentPurchase = { ...pkg };
+  if (pkg.product_type === "stars") {
+    currentPurchase.price = starsPrice(pkg.quantity);
+    currentPurchase.expected_price_nano = starsPriceNano(pkg.quantity);
+  }
   document.getElementById('friend-input-container').style.display = 'none';
   const giftOptions = document.getElementById('gift-options');
   if (giftOptions) {
@@ -2990,6 +3064,7 @@ function setLanguage(lang) {
   currentLang = translations[lang] ? lang : 'ru';
   document.documentElement.lang = currentLang;
   applyTranslations();
+  window.refreshProfileWallet?.();
   renderPopular();
   renderGrid('stars-grid', starsPackages);
   if (currentPage === 'raffle') loadRaffle();
@@ -3058,6 +3133,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 
   loadPublicSettings();
+  loadStarQuotes();
+  setInterval(() => loadStarQuotes(currentPurchase?.product_type === "stars" ? currentPurchase.quantity : null), 60000);
 
   // --- Инициализация WebApp ---
   const userId = document.getElementById("user-id").textContent;

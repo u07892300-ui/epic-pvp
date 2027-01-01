@@ -360,6 +360,7 @@ def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
           <input class="input" id="ref_percent" type="number" min="0" max="100"/>
         </div>
       </div>
+      <p class="muted">Stars prices use Fragment plus 15%; the legacy tier rates below do not affect Stars checkout.</p>
       <div class="row">
         <div class="field">
           <label class="muted">Цена tier 1 (<=1000)</label>

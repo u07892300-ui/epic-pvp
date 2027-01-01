@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from ..schemas import CryptoOrderCreate, PlategaOrderCreate, RobokassaOrderCreate, TonConnectOrderCreate, StarsInvoiceOrderCreate
 from ..store_controls import require_checkout
+from ..fragment_prices import get_quotes, QuoteUnavailable
 from ..telegram_stars import create_stars_invoice_link
 
 
@@ -43,6 +44,31 @@ def build_orders_router(ctx) -> APIRouter:
     _fulfill_order_if_needed = ctx._fulfill_order_if_needed
 
     convert_rub_to_crypto = ctx.convert_rub_to_crypto
+    convert_to_rub = ctx.convert_to_rub
+
+    async def _star_price(order, db):
+        percent = 0
+        if order.promo_code:
+            reservation = _get_active_reservation(order.promo_code, order.user_id, db)
+            if not reservation:
+                raise HTTPException(status_code=400, detail="Invalid or expired promo")
+            percent = reservation.percent
+        if not isinstance(percent, int) or not 0 <= percent < 100:
+            raise HTTPException(status_code=400, detail="Invalid promo discount")
+        try:
+            full_nano = (await get_quotes([order.quantity or 0]))[order.quantity or 0]
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="Invalid Stars quantity") from exc
+        except QuoteUnavailable as exc:
+            raise HTTPException(status_code=503, detail="Stars prices are temporarily unavailable") from exc
+        discounted_nano = (full_nano * (100 - percent) + 99) // 100
+        if order.expected_price_nano is None or int(order.expected_price_nano) != discounted_nano:
+            raise HTTPException(status_code=409, detail="Stars price changed; refresh and confirm")
+        try:
+            original_rub = await convert_to_rub("TON", full_nano / 1_000_000_000)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+            raise HTTPException(status_code=503, detail="Currency conversion unavailable") from exc
+        return original_rub, discounted_nano, percent
 
     def _premium_price_rub(months: int | None) -> float:
         price_map = {
@@ -59,8 +85,10 @@ def build_orders_router(ctx) -> APIRouter:
         db = SessionLocal()
         try:
             require_checkout(db, order.product_type, "crypto_enabled")
+            stars_nano = None
             if order.product_type == "stars":
-                amount_rub = _stars_base_price(order.quantity or 0)
+                amount_rub, stars_nano, quoted_percent = await _star_price(order, db)
+                original_stars_rub = amount_rub
             elif order.product_type == "premium":
                 amount_rub = _premium_price_rub(order.months)
             elif order.product_type == "gift":
@@ -81,8 +109,11 @@ def build_orders_router(ctx) -> APIRouter:
                     raise HTTPException(status_code=400, detail="Invalid or expired promo")
                 promo_percent = reservation.percent
                 amount_rub = amount_rub * (1 - promo_percent / 100)
+            if stars_nano is not None and promo_percent != quoted_percent:
+                raise HTTPException(status_code=409, detail="Stars price changed; refresh and confirm")
             order.amount_rub = _round_money(amount_rub) or amount_rub
-            amount_crypto = await convert_rub_to_crypto(amount_rub, order.currency)
+            amount_crypto = (stars_nano / 1_000_000_000 if stars_nano is not None and order.currency.upper() == "TON"
+                             else await convert_rub_to_crypto(amount_rub, order.currency))
 
             init_data = request.headers.get("x-telegram-init-data")
             user_username = _touch_user_from_initdata(db, order.user_id, init_data)
@@ -100,7 +131,7 @@ def build_orders_router(ctx) -> APIRouter:
                 db_order.promo_code = order.promo_code.upper()
                 db_order.promo_percent = promo_percent
                 if order.product_type == "stars":
-                    db_order.amount_rub_original = _stars_base_price(order.quantity or 0)
+                    db_order.amount_rub_original = original_stars_rub
                 else:
                     db_order.amount_rub_original = amount_rub / (1 - promo_percent / 100)
                 db_order.amount_rub = _round_money(amount_rub) or amount_rub
@@ -141,10 +172,13 @@ def build_orders_router(ctx) -> APIRouter:
         try:
             require_checkout(db, order.product_type, "platega_enabled")
             if order.product_type == "stars":
-                amount_rub = _stars_base_price(order.quantity or 0)
+                amount_rub, stars_nano, quoted_percent = await _star_price(order, db)
+                original_stars_rub = amount_rub
             elif order.product_type == "premium":
+                stars_nano = None
                 amount_rub = _premium_price_rub(order.months)
             elif order.product_type == "gift":
+                stars_nano = None
                 gift = db.query(GiftCatalog).filter(
                     GiftCatalog.gift_id == order.gift_id,
                     GiftCatalog.active.is_(True),
@@ -162,6 +196,8 @@ def build_orders_router(ctx) -> APIRouter:
                     raise HTTPException(status_code=400, detail="Invalid or expired promo")
                 promo_percent = reservation.percent
                 amount_rub = amount_rub * (1 - promo_percent / 100)
+            if stars_nano is not None and promo_percent != quoted_percent:
+                raise HTTPException(status_code=409, detail="Stars price changed; refresh and confirm")
             order.amount_rub = _round_money(amount_rub) or amount_rub
 
             init_data = request.headers.get("x-telegram-init-data")
@@ -181,7 +217,7 @@ def build_orders_router(ctx) -> APIRouter:
                 db_order.promo_code = order.promo_code.upper()
                 db_order.promo_percent = promo_percent
                 if order.product_type == "stars":
-                    db_order.amount_rub_original = _stars_base_price(order.quantity or 0)
+                    db_order.amount_rub_original = original_stars_rub
                 else:
                     db_order.amount_rub_original = amount_rub / (1 - promo_percent / 100)
                 db_order.amount_rub = _round_money(amount_rub) or amount_rub
@@ -236,8 +272,10 @@ def build_orders_router(ctx) -> APIRouter:
         db = SessionLocal()
         try:
             require_checkout(db, order.product_type, "ton_enabled")
+            stars_nano = None
             if order.product_type == "stars":
-                amount_rub = _stars_base_price(order.quantity or 0)
+                amount_rub, stars_nano, quoted_percent = await _star_price(order, db)
+                original_stars_rub = amount_rub
             elif order.product_type == "premium":
                 amount_rub = _premium_price_rub(order.months)
             elif order.product_type == "gift":
@@ -258,10 +296,11 @@ def build_orders_router(ctx) -> APIRouter:
                     raise HTTPException(status_code=400, detail="Invalid or expired promo")
                 promo_percent = reservation.percent
                 amount_rub = amount_rub * (1 - promo_percent / 100)
+            if stars_nano is not None and promo_percent != quoted_percent:
+                raise HTTPException(status_code=409, detail="Stars price changed; refresh and confirm")
             order.amount_rub = _round_money(amount_rub) or amount_rub
 
-            amount_ton = await convert_rub_to_crypto(order.amount_rub, "TON")
-            amount_nano = _to_nano(amount_ton)
+            amount_nano = stars_nano if stars_nano is not None else _to_nano(await convert_rub_to_crypto(order.amount_rub, "TON"))
             amount_nano += secrets.randbelow(10000) + 1
 
             init_data = request.headers.get("x-telegram-init-data")
@@ -280,7 +319,7 @@ def build_orders_router(ctx) -> APIRouter:
                 db_order.promo_code = order.promo_code.upper()
                 db_order.promo_percent = promo_percent
                 if order.product_type == "stars":
-                    db_order.amount_rub_original = _stars_base_price(order.quantity or 0)
+                    db_order.amount_rub_original = original_stars_rub
                 else:
                     db_order.amount_rub_original = amount_rub / (1 - promo_percent / 100)
                 db_order.amount_rub = _round_money(amount_rub) or amount_rub

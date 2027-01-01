@@ -291,3 +291,88 @@ def test_three_variable_startup_with_synthetic_telegram(db, monkeypatch):
         owner = client.post("/api/owner/session", headers={"X-Telegram-Init-Data": signed_init_data(123456789)})
         assert owner.status_code == 200
         assert "Store controls" in client.get("/admin/panel").text
+
+
+def test_fragment_prices_drive_all_star_checkouts(db, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.api import orders
+    from app.fragment_prices import QuoteUnavailable
+
+    monkeypatch.setenv("FRAGMENT_WALLET_MNEMONICS", " ".join(["fixture"] * 24))
+    monkeypatch.setenv("FRAGMENT_COOKIES", '{"stel_ssid":"fixture"}')
+    monkeypatch.setenv("CRYPTOBOT_TOKEN", "fixture")
+    monkeypatch.setenv("PLATEGA_MERCHANT_ID", "fixture")
+    monkeypatch.setenv("PLATEGA_SECRET", "fixture")
+    monkeypatch.setenv("TONCONNECT_WALLET_ADDRESS", "fixture-wallet")
+    monkeypatch.setattr(main, "TONCONNECT_WALLET_ADDRESS", "fixture-wallet")
+    monkeypatch.setattr(main, "_touch_user_from_initdata", lambda *args: None)
+
+    async def quotes(quantities):
+        assert quantities == [50]
+        return {50: 1_150_000_000}
+
+    async def to_rub(symbol, amount):
+        assert symbol == "TON" and amount == 1.15
+        return 115.0
+
+    async def to_crypto(amount, symbol):
+        return amount / 100
+
+    async def invoice(amount, currency, order_id, recipient):
+        return {"result": {"invoice_id": "fixture", "amount": amount}}
+
+    async def platega(amount, order_id, method):
+        return {"transactionId": "fixture", "amount": amount}
+
+    monkeypatch.setattr(orders, "get_quotes", quotes)
+    monkeypatch.setattr(main, "convert_to_rub", to_rub)
+    monkeypatch.setattr(main, "convert_rub_to_crypto", to_crypto)
+    monkeypatch.setattr(main, "_create_crypto_invoice", invoice)
+    monkeypatch.setattr(main, "_create_platega_payment_with_method", platega)
+    app = FastAPI()
+    app.include_router(orders.build_orders_router(main))
+    client = TestClient(app)
+    user = "91234567"
+    ids = []
+    code = "QUOTE" + uuid.uuid4().hex.upper()
+    try:
+        payload = {"user_id": user, "recipient": "self", "product_type": "stars", "quantity": 50,
+                   "amount_rub": 0, "expected_price_nano": "1150000000", "currency": "USDT"}
+        stale = client.post("/orders/crypto", json={**payload, "expected_price_nano": "1000000000"})
+        assert stale.status_code == 409
+        crypto = client.post("/orders/crypto", json=payload)
+        assert crypto.status_code == 200
+        assert crypto.json()["amount_rub"] == 115.0
+        assert crypto.json()["amount_crypto"] == 1.15
+        ids.append(crypto.json()["order_id"])
+        sbp = client.post("/orders/platega", json=payload)
+        assert sbp.status_code == 200 and sbp.json()["platega"]["amount"] == 115.0
+        ids.append(sbp.json()["order_id"])
+        ton = client.post("/orders/tonconnect", json=payload)
+        assert ton.status_code == 200
+        assert 1_150_000_001 <= int(ton.json()["amount_nano"]) <= 1_150_010_000
+        ids.append(ton.json()["order_id"])
+
+        db.add(PromoCode(code=code, percent=10, max_uses=1, uses=0, active=True))
+        db.commit()
+        assert reserve_promo(code, user, db)
+        discounted = client.post("/orders/tonconnect", json={**payload, "promo_code": code,
+                                 "expected_price_nano": "1035000000"})
+        assert discounted.status_code == 200
+        assert 1_035_000_001 <= int(discounted.json()["amount_nano"]) <= 1_035_010_000
+        ids.append(discounted.json()["order_id"])
+        stored = db.query(Order).filter_by(order_id=discounted.json()["order_id"]).one()
+        assert stored.amount_rub == 103.5 and stored.amount_rub_original == 115.0
+
+        async def unavailable(_):
+            raise QuoteUnavailable()
+        monkeypatch.setattr(orders, "get_quotes", unavailable)
+        assert client.post("/orders/crypto", json=payload).status_code == 503
+    finally:
+        db.rollback()
+        for order_id in ids:
+            db.query(Order).filter_by(order_id=order_id).delete()
+        db.query(PromoReservation).filter_by(code=code).delete()
+        db.query(PromoCode).filter_by(code=code).delete()
+        db.commit()

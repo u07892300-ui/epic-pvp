@@ -12,7 +12,13 @@
 - администратор получает аудит и отчёты.
 
 ## Ключевые возможности
-- продажа `Stars` с тарифными уровнями по объёму;
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:60cdbeaa17e8b6d1db73b2e477b618ce7f6c09f7ac87f1b64223986f91b8d2f7 -->
+
+- продажа `Stars` по публичной цене Fragment в TON с наценкой 15%;
+
+<!-- /coderabbit-ai-generated:v1 -->
 - продажа `Telegram Gifts` из управляемого каталога;
 - оплаты: `Crypto Pay`, `Platega (SBP/Card)`, `TonConnect`;
 - `Robokassa` присутствует в коде, но сейчас временно отключена (`503`);

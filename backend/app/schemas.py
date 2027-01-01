@@ -16,6 +16,7 @@ class OrderCreateBase(BaseModel):
     gift_with_signature: bool | None = None
     gift_signature: str | None = None
     amount_rub: float
+    expected_price_nano: str | None = Field(default=None, pattern=r"^[0-9]{1,18}$")
 
     @root_validator(skip_on_failure=True)
     def validate_product_fields(cls, values):

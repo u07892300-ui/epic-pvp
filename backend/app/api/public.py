@@ -13,6 +13,7 @@ from ..promo_service import load_promo, reserve_promo
 from ..raffle_utils import next_draw_dates, raffle_period, raffle_totals
 from ..schemas import AnalyticsEventPayload
 from ..store_controls import payment_capabilities, read_store_controls
+from ..fragment_prices import get_quotes, QuoteUnavailable, QUOTE_TTL_SECONDS
 from ..settings_store import get_setting, get_setting_float
 from ..telegram_initdata import extract_user_id, verify_telegram_init_data, touch_user_from_initdata
 from ..models import AppEvent, Order, User, GiftCatalog
@@ -20,6 +21,17 @@ from ..utils import now_msk
 
 logger = logging.getLogger("public_api")
 router = APIRouter()
+
+
+@router.get("/stars/quotes")
+async def stars_quotes(quantity: list[int] = Query(..., min_length=1, max_length=20)):
+    try:
+        quotes = await get_quotes(quantity)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Invalid Stars quantity") from exc
+    except QuoteUnavailable as exc:
+        raise HTTPException(status_code=503, detail="Stars prices are temporarily unavailable") from exc
+    return {"quotes": {str(q): str(price) for q, price in quotes.items()}, "ttl_seconds": QUOTE_TTL_SECONDS}
 
 
 @router.get("/settings/public")

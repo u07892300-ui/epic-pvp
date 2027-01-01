@@ -24,7 +24,17 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 - **TON Connect:** `TONCONNECT_WALLET_ADDRESS`၊ လိုအပ်လျှင် `TONCENTER_API_KEY` နဲ့ `TONCENTER_BASE_URL`။
 - **Gift payment via Telegram Stars:** bot token နဲ့ gift delivery setup လိုပါတယ်။ Optional `TELEGRAM_STARS_PROVIDER_TOKEN`, `TG_STARS_ORDER_TTL_MIN`။
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:078bc65e7ffa8fd8233c1b2ff3ecccba9c9e466df0b047af86d451673314bd38 -->
+
 Stars နဲ့ gifts အတွက် သက်ဆိုင်ရာ delivery setup နှင့် ရွေးထားသည့် payment provider နှစ်မျိုးလုံး configure လုပ်ပြီးမှ checkout ရရှိပါမယ်။ Owner panel ၏ Store controls က သီးခြား ဖွင့်ပိတ်နိုင်ပါတယ်။ အရင်က ပြုလုပ်ထားသော payment နဲ့ delivery တွေကို configuration အပြောင်းအလဲက ဖျက်မပစ်ပါ။
+
+**Stars pricing:** ပမာဏတစ်ခုစီအတွက် Fragment ၏ public quote ကို ရယူပြီး 15% ပေါင်း၍ TON နဲ့ပြပါတယ်။ Quote ကို 60 seconds cache လုပ်ပြီး app က အချိန်မှန် ပြန်စစ်ပါတယ်။ Promo ရှိလျှင် ထပ်လျှော့ပါမယ်။ Crypto/SBP/Card တွင် TON မှ ငွေကြေးပြောင်းနှုန်းကို သုံးပြီး provider မှ ကောက်မည့်ငွေကို ပြပါမယ်။ TON Wallet payment မှာ order ခွဲရန် 0.000000001 မှ 0.00001 TON အထိ ပေါင်းနိုင်ပါတယ်။ Wallet က ပြသည့် နောက်ဆုံးပမာဏကို စစ်ပြီးမှ အတည်ပြုပါ။
+
+Fragment quote မရလျှင် Stars checkout ကို ယာယီပိတ်ပါတယ်။ ဈေးပြောင်းလျှင် ဈေးအသစ်ကို စစ်ပြီး ထပ်အတည်ပြုရပါမယ်။ Owner panel ၏ Stars tier နှုန်းဟောင်းများသည် Stars checkout ကို မသက်ရောက်တော့ပါ။ Public quote format သည် Fragment ၏ အပြောင်းအလဲများအပေါ် မူတည်ပြီး delivery၊ network fee၊ bonus နဲ့ exchange rate တို့ကြောင့် 15% အမြတ် အာမခံချက်မဟုတ်ပါ။ Wallet ချိတ်ခြင်းသည် ငွေပို့ခြင်း မဟုတ်ပါ။ TON checkout အတွက် `TONCONNECT_WALLET_ADDRESS` နဲ့ Stars delivery setup လိုပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

@@ -508,6 +508,11 @@ const adminTranslations = {
     "en": "Tier 1 price (≤1000)",
     "my": "အဆင့် ၁ စျေးနှုန်း (≤1000)"
   },
+  "Stars prices use Fragment plus 15%; the legacy tier rates below do not affect Stars checkout.": {
+    "en": "Stars prices use Fragment plus 15%; the legacy tier rates below do not affect Stars checkout.",
+    "my": "Stars ဈေးကို Fragment ဈေးတွင် ၁၅% ပေါင်းတွက်သည်။ အောက်ပါ tier နှုန်းဟောင်းများသည် Stars ဝယ်ယူမှုကို မသက်ရောက်ပါ။",
+    "ru": "Цена звёзд рассчитывается по Fragment с наценкой 15%; старые тарифы ниже не влияют на покупку звёзд."
+  },
   "Цена tier 2 (<=5000)": {
     "en": "Tier 2 price (≤5000)",
     "my": "အဆင့် ၂ စျေးနှုန်း (≤5000)"

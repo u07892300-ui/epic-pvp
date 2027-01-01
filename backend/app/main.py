@@ -224,6 +224,7 @@ def _client_ip(request: Request) -> str:
 
 
 _rate_limiter = RateLimiter(RATE_LIMIT_PER_MIN)
+_quote_rate_limiter = RateLimiter(RATE_LIMIT_PER_MIN)
 
 @app.middleware("http")
 async def auth_and_rate_limit(request: Request, call_next):
@@ -232,6 +233,8 @@ async def auth_and_rate_limit(request: Request, call_next):
         return await call_next(request)
     if path.startswith("/webhook/"):
         return await call_next(request)
+    if path in ("/stars/quotes", "/api/stars/quotes") and not _quote_rate_limiter.allow(_client_ip(request)):
+        return PlainTextResponse("Too Many Requests", status_code=429)
     if path.startswith("/orders/"):
         if not _rate_limiter.allow(_client_ip(request)):
             return PlainTextResponse("Too Many Requests", status_code=429)
@@ -1394,6 +1397,7 @@ def _include_orders_and_webhooks() -> None:
         PLATEGA_WEBHOOK_TOKEN=PLATEGA_WEBHOOK_TOKEN,
         logger=logger,
         convert_rub_to_crypto=convert_rub_to_crypto,
+        convert_to_rub=convert_to_rub,
         _stars_base_price=_stars_base_price,
         _get_active_reservation=_get_active_reservation,
         _round_money=_round_money,

@@ -41,7 +41,13 @@ Mini App ၏ Profile → Language မှ English၊ မြန်မာ သို
 | Промокоды (Promos) | Promo codes ကြည့်ခြင်း၊ အသစ်ဖန်တီးခြင်း၊ တူညီသော code ကို update လုပ်ခြင်း | Code `PROMO10`၊ 10%၊ max uses 100 နဲ့ expiry date ထည့်ပြီး Create နှိပ်ပါ။ |
 | Бонусы (Bonuses) | Bonus စာရင်းကြည့်ခြင်း၊ claim link ဖန်တီးခြင်း၊ user IDs အများအပြားကို bonus ပေးခြင်း | Stars = 50၊ TTL = 1440 minutes၊ max uses = 1 နဲ့ claim link ဖန်တီးပါ။ |
 | Розыгрыш (Raffle) | Summary၊ participant CSV၊ ranking recalculation နဲ့ period reset | CSV export နဲ့ participant list ကိုကြည့်ပါ။ Reset က period အသစ် စတာဖြစ်လို့ လုပ်မီ စစ်ပါ။ |
-| Настройки (Settings) | Stars price tiers၊ referral %၊ report time၊ raffle prize၊ banner နဲ့ promo text ပြင်ခြင်း | Tier 1 ကို 1.39 ထည့်ရင် ပထမ tier ထဲက 100 Stars အတွက် အခြေခံတွက်ချက်မှု 139 RUB ဖြစ်ပါတယ်။ Save နှိပ်မှ သိမ်းပါတယ်။ |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f6af17ef8dc627ca80a70c4950aeeec08a07a7c9d62efdc0737d1c55f2da9ee2 -->
+
+| Настройки (Settings) | Referral %၊ report time၊ raffle prize၊ banner နဲ့ promo text ပြင်ခြင်း | Stars အတွက် Fragment ဈေး + 15% သုံးသဖြင့် tier နှုန်းဟောင်းများသည် Stars checkout ကို မသက်ရောက်ပါ။ Save နှိပ်မှ သိမ်းပါတယ်။ |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
