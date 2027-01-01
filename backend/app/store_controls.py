@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, HttpUrl, StrictBool, field_validator
 
 from .config import TG_CHANNEL_URL, TG_SUPPORT_URL
 from .models import AdminSetting
+from .owner_wallet_config import owner_wallet_address_setting, owner_wallet_mnemonic_setting, uses_ton_wallet_settings
 from .utils import now_msk
 
 STORE_CONTROLS_KEY = "STORE_CONTROLS"
@@ -70,8 +71,10 @@ def update_store_controls(db, payload: StoreControlsUpdate):
 def payment_capabilities():
     """Report configured prerequisites without exposing their values."""
     env = os.environ
-    words = (env.get("FRAGMENT_WALLET_MNEMONICS") or "").split()
+    words = (owner_wallet_mnemonic_setting() or "").split()
     wallet = len(words) in (12, 24) and not any(re.fullmatch(r"word[0-9]+", word) for word in words)
+    if uses_ton_wallet_settings():
+        wallet = wallet and bool(owner_wallet_address_setting())
     cookie_file = (env.get("FRAGMENT_COOKIES_JSON") or "").strip()
     if cookie_file:
         cookies = Path(cookie_file).is_file()
@@ -100,7 +103,7 @@ def payment_capabilities():
         "gift_delivery": gift_sender,
         "crypto_enabled": bool(env.get("CRYPTOBOT_TOKEN")),
         "platega_enabled": bool(env.get("PLATEGA_MERCHANT_ID") and env.get("PLATEGA_SECRET")),
-        "ton_enabled": bool(env.get("TONCONNECT_WALLET_ADDRESS")),
+        "ton_enabled": bool(owner_wallet_address_setting()),
         "stars_invoice_enabled": bool(env.get("BOT_TOKEN")),
     }
 

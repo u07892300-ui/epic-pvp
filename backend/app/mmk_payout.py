@@ -1,11 +1,11 @@
 """Send and reconcile MMK-funded TON purchases from the shop wallet."""
 import asyncio
 import logging
-import os
 from datetime import timedelta
 
 from .fragment import send_from_owner_wallet, validate_fragment_funding_wallet
 from .mmk_ledger import MmkLedger
+from .owner_wallet_config import owner_wallet_address_setting
 from .ton_checkout import (
     active_wallet_balance, find_finalized_transfer, mainnet_address,
     owner_wallet_lock, transfer_comment, wallet_destination,
@@ -17,7 +17,7 @@ FEE_RESERVE_NANO = 50_000_000
 
 
 def funding_address() -> str:
-    address = mainnet_address(os.getenv("TONCONNECT_WALLET_ADDRESS"))
+    address = mainnet_address(owner_wallet_address_setting())
     validate_fragment_funding_wallet(address)
     return address
 

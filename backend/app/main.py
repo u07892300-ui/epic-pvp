@@ -55,6 +55,7 @@ from .database import ConcurrentWrite, SessionLocal
 from .db_init import init_schema
 from .money import round_money, to_nano
 from .mmk_payout import process_mmk_payout
+from .owner_wallet_config import owner_wallet_address_setting
 from .og_meta import parse_og_meta
 from .bonus_service import bonus_summary
 from .models import Order, User, PromoCode, PromoRedemption, PromoReservation, ReferralEarning, PaymentTransaction, BonusGrant, BonusClaim, BonusClaimRedemption, AdminSetting, GiftCatalog
@@ -115,7 +116,7 @@ MINI_APP_URL = config.mini_app_url()
 BONUS_MIN_STARS = int(os.getenv("BONUS_MIN_STARS", "50"))
 TONCENTER_API_KEY = os.getenv("TONCENTER_API_KEY")
 TONCENTER_BASE_URL = os.getenv("TONCENTER_BASE_URL") or "https://toncenter.com"
-TONCONNECT_WALLET_ADDRESS = os.getenv("TONCONNECT_WALLET_ADDRESS")
+TONCONNECT_WALLET_ADDRESS = owner_wallet_address_setting()
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
 ALLOW_UNVERIFIED_INITDATA = os.getenv("ALLOW_UNVERIFIED_INITDATA", "false").lower() in ("1", "true", "yes")
 ADMIN_OTP_SECRET = os.getenv("ADMIN_OTP_SECRET") or API_AUTH_KEY or "change-me"

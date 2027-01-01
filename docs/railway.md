@@ -127,14 +127,20 @@ OTP မရရင် Telegram ID၊ bot token၊ bot private chat `/start` ပိ
 
 ## ၃။ Payment နဲ့ delivery ကို လိုမှ ထည့်ပါ
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:38321283de0951dfc1fd6af383fbe39690c7a30658039a594023734f5384228b -->
+
 | Feature | Variables / Setup |
 | --- | --- |
 | Crypto Pay | `CRYPTOBOT_TOKEN` နဲ့ environment ကိုက်ညီတဲ့ `CRYPTO_PAY_API_URL`။ Provider webhook URL: `/webhook/crypto` |
 | Platega | `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, `PLATEGA_WEBHOOK_TOKEN`, provider config အလိုက် signing secret/IP allowlist။ Webhook URL: `/webhook/platega/<token>` |
-| TON Connect | `TONCONNECT_WALLET_ADDRESS` နဲ့ လိုအပ်ရင် `TONCENTER_API_KEY`။ Manifest က `MINI_APP_URL` ကို သုံးပါတယ်။ |
-| Stars delivery (Fragment) | `FRAGMENT_WALLET_MNEMONICS` နဲ့ `FRAGMENT_COOKIES` JSON သို့မဟုတ် individual cookie variables။ Container ထဲမှာ ဖိုင်မထားရင် `FRAGMENT_COOKIES_JSON` ဗလာထားပါ။ |
+| TON Connect နှင့် MMK မှ TON ပို့ခြင်း | `TON_WALLET_MNEMONICS` နှင့် `TON_WALLET_ADDRESS`။ လိုအပ်ရင် `TONCENTER_API_KEY`။ |
+| Stars delivery (Fragment) | TON owner wallet settings နှင့် `FRAGMENT_COOKIES` JSON သို့မဟုတ် individual cookie variables။ |
 | Gift delivery | `PYROFORK_API_ID`, `PYROFORK_API_HASH`, `PYROFORK_SESSION_STRING` သို့မဟုတ် persistent volume မှာ session file ထားပြီး `PYROFORK_SESSION_DIR` + `PYROFORK_SESSION`။ |
 | Support / Channel buttons | `TG_SUPPORT_URL`, `TG_CHANNEL_URL` ကို ကိုယ့် Telegram links နဲ့ ဖြည့်ပါ။ |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

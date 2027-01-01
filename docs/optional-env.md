@@ -21,7 +21,13 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 
 - **Owner:** Telegram မှ Owner panel → **MMK balances** ကို ဖွင့်ပါ။ Customer ၏ Telegram numeric ID ကို ရှာပြီး **Add MMK** သို့မဟုတ် **Deduct MMK**၊ ပမာဏနှင့် အကြောင်းရင်း ထည့်ပါ။ အပြောင်းအလဲကို မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။ MMK ကို ဘဏ်မှ အလိုအလျောက် လက်ခံပေးခြင်း မပါပါ။
 - **Customer:** Profile မှာ TON mainnet wallet ချိတ်ပြီး **MMK balance → Buy TON** မှာ သုံးမည့် MMK ပမာဏကို ထည့်ပါ။ **4,300 MMK = 1 TON**၊ 2,150 MMK = 0.5 TON ဖြစ်ပါတယ်။ လွှဲမည့်ပမာဏကို nanoton အထိ အောက်ဘက်သို့ ဖြတ်တွက်ပါတယ်။ လက်ခံမည့်လိပ်စာနဲ့ ပမာဏကို အတည်ပြုမှ MMK လက်ကျန် နှုတ်ပါတယ်။
-- **Railway:** `TONCONNECT_WALLET_ADDRESS` ကို `FRAGMENT_WALLET_MNEMONICS` နှင့် `FRAGMENT_WALLET_VERSION` က ညွှန်းတဲ့ mainnet owner wallet နဲ့ တူအောင် ထည့်ပါ။ `FRAGMENT_TESTNET=false` နှင့် `FRAGMENT_SEND_MODE=1` သို့မဟုတ် `3` သုံးပါ။ Owner wallet မှာ ဝယ်ယူမည့် TON နှင့် network fee အတွက် လုံလောက်တဲ့ TON ရှိရပါမယ်။ Custom `TONCENTER_BASE_URL` သုံးရင် mainnet v3 `walletStates` နှင့် `transactionsByMessage` လိုပါတယ်။ App replica တစ်ခုထားပြီး Owner Store controls မှာ checkout နှင့် TON Wallet ကို ဖွင့်ထားပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:788099e611e71ae5127d9c394c905a14fb45618e469781ee944965f756410fb4 -->
+
+- **Railway:** `TON_WALLET_MNEMONICS` နှင့် `TON_WALLET_ADDRESS` ကို တူညီသော mainnet owner wallet အတွက် ဖြည့်ပါ။ Wallet version v2r1–v4r2 ကို address နဲ့ တိုက်စစ်ရွေးပါတယ်။ v5 နှင့် အခြား version များကို လက်ရှိ မပံ့ပိုးပါ။ Owner wallet မှာ TON နှင့် network fee လုံလောက်အောင် ထားပါ။ `TONCENTER_BASE_URL` ကို ပြောင်းသုံးလျှင် mainnet v3 `walletStates` နှင့် `transactionsByMessage` လိုပါတယ်။ App replica တစ်ခုထားပြီး Owner Store controls မှာ checkout နှင့် TON Wallet ကို ဖွင့်ထားပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **လွှဲမှုကို စစ်ရန်:** TON ကို owner wallet မှ ပို့ပြီး chain မှာ အတည်ပြုမှ **Sent** ပြပါတယ်။ **Queued** ဖြစ်နေစဉ်သာ Owner က **Cancel and refund** နဲ့ MMK ပြန်ထည့်နိုင်ပါတယ်။ **Needs review** ဆိုရင် မှတ်တမ်းထဲက reference၊ wallet နဲ့ ပမာဏကို blockchain မှာ စစ်ပါ။ မသေချာတဲ့ အော်ဒါကို app က ထပ်မလွှဲပါ။
 
 ## Payment နှင့် delivery
@@ -30,11 +36,23 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 
 ဆိုင်ကို မျှဝေမီ လက်တွေ့ payment မှ delivery အထိ test လုပ်ပါ။ Configuration ဖြည့်ထားကြောင်း စစ်ခြင်းသည် provider connection အလုပ်လုပ်ကြောင်း အာမခံချက် မဟုတ်ပါ။
 
-- **Stars delivery:** `FRAGMENT_WALLET_MNEMONICS` နဲ့ `FRAGMENT_COOKIES` JSON၊ `FRAGMENT_COOKIES_JSON` path၊ သို့မဟုတ် `FRAGMENT_COOKIE_STEL_DT`, `FRAGMENT_COOKIE_STEL_SSID`, `FRAGMENT_COOKIE_STEL_TOKEN`, `FRAGMENT_COOKIE_STEL_TON_TOKEN` ထဲမှ သက်ဆိုင်ရာ cookie များ လိုပါတယ်။ Optional `FRAGMENT_WALLET_VERSION`, `FRAGMENT_TESTNET`, `FRAGMENT_SEND_MODE`, `FRAGMENT_SHOW_SENDER`, `TONCENTER_API_KEY`, `TONCENTER_BASE_URL`။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:277b3c4e400dd26b34f7e57ee476968589c3cd2febb3351d51029ff460b89f63 -->
+
+- **Stars delivery:** အထက်ပါ TON owner wallet settings အပြင် `FRAGMENT_COOKIES` JSON၊ `FRAGMENT_COOKIES_JSON` path သို့မဟုတ် `FRAGMENT_COOKIE_STEL_*` cookie များ လိုပါတယ်။ TON ဝယ်ပြီး user wallet ဆီပို့ရန် Fragment cookies မလိုပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Gift delivery:** `PYROFORK_API_ID`, `PYROFORK_API_HASH`, `PYROFORK_SESSION_STRING` သို့မဟုတ် persistent volume ပေါ်ရှိ `PYROFORK_SESSION` file နှင့် `PYROFORK_SESSION_DIR`။ Optional `PYROFORK_NO_UPDATES` နဲ့ `GIFT_RETRY_INTERVAL_SEC`, `GIFT_RETRY_MAX_ATTEMPTS`။
 - **Crypto Pay:** `CRYPTOBOT_TOKEN` နဲ့ သင့် account/environment ကိုက်ညီသော `CRYPTO_PAY_API_URL`။ Default က testnet ဖြစ်ပါတယ်။
 - **Platega:** `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, `PLATEGA_WEBHOOK_TOKEN`။ လိုအပ်လျှင် `PLATEGA_WEBHOOK_SIGNING_SECRET`, `PLATEGA_WEBHOOK_IP_ALLOWLIST`, `PLATEGA_RETURN_URL`, `PLATEGA_FAIL_URL` နဲ့ `PLATEGA_PAYMENT_METHOD`။
-- **TON Connect:** `TONCONNECT_WALLET_ADDRESS`၊ လိုအပ်လျှင် `TONCENTER_API_KEY` နဲ့ `TONCENTER_BASE_URL`။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4f79171773e22aa19ac4d62ef74b6392fd41b89dbc2f96596cbb97f69c9f51a2 -->
+
+- **TON Connect:** `TON_WALLET_MNEMONICS` နှင့် `TON_WALLET_ADDRESS`၊ လိုအပ်လျှင် `TONCENTER_API_KEY` နှင့် `TONCENTER_BASE_URL`။
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Gift payment via Telegram Stars:** bot token နဲ့ gift delivery setup လိုပါတယ်။ Optional `TELEGRAM_STARS_PROVIDER_TOKEN`, `TG_STARS_ORDER_TTL_MIN`။
 
 <!-- coderabbit-ai-generated:v1 -->
@@ -51,11 +69,23 @@ Stars နဲ့ gifts အတွက် သက်ဆိုင်ရာ delivery se
 
 **Stars ကို TON Wallet နဲ့ဝယ်ရန်:** Profile မှာ Mainnet TON wallet ချိတ်ပြီး checkout မှာ TON Wallet ကိုရွေးပါ။ Wallet ထဲမှာ ပြထားတဲ့ငွေပမာဏ၊ ဆိုင်လိပ်စာနဲ့ အော်ဒါမှတ်ချက်ကို စစ်ပြီး အတည်ပြုပါ။ Network fee သီးခြားရှိနိုင်ပါတယ်။ Server က TON Center v3 မှာ ပို့သူ၊ လက်ခံသူ၊ ပမာဏနဲ့ အော်ဒါမှတ်ချက် တိုက်စစ်ပြီးမှ Fragment ဆီ ဝယ်ယူမှုလွှဲပါတယ်။ Fragment ဆီ ငွေရောက်ကြောင်း အတည်ပြုနိုင်ပေမယ့် Stars တကယ်ဝင်မဝင်ကို လက်ခံသူရဲ့ Telegram မှာ စစ်ပါ။
 
-`TONCONNECT_WALLET_ADDRESS` မှာ `FRAGMENT_WALLET_MNEMONICS` နဲ့ `FRAGMENT_WALLET_VERSION` က ညွှန်းတဲ့ owner wallet လိပ်စာတစ်ခုတည်း ထည့်ပါ။ `FRAGMENT_TESTNET=false` နဲ့ `FRAGMENT_SEND_MODE=1` (သို့မဟုတ် `3`) သုံးပါ။ Custom `TONCENTER_BASE_URL` သုံးရင် mainnet `/api/v3/transactionsByMessage` ပါရပါမယ်။ Owner wallet မှာ network fees၊ bonus နဲ့ ဈေးအပြောင်းအလဲအတွက် TON အပိုထားပါ။ ငွေလက်ခံပြီး Fragment လွှဲမှုမသေချာရင် app က ထပ်မလွှဲပါ။ Owner panel ရဲ့ Orders မှာ အော်ဒါနံပါတ်နဲ့ ရှာပြီး on-chain မှတ်တမ်းကို စစ်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c5a506e7765f1cd0c45bbd93aa3d36fe4701c855124f9ec51222d991930ffe89 -->
+
+`TON_WALLET_ADDRESS` သည် `TON_WALLET_MNEMONICS` က ဖော်ပြသော mainnet owner wallet နှင့် တူရပါမယ်။ Config ဟောင်းတွင် `FRAGMENT_WALLET_MNEMONICS`, `FRAGMENT_WALLET_VERSION` နှင့် `TONCONNECT_WALLET_ADDRESS` ကို ဆက်သုံးနိုင်ပါတယ်။ Setting အသစ်ထဲက တစ်ခုခု ဖြည့်ထားလျှင် အသစ်နှစ်ခုလုံး လိုပါတယ်။ Owner wallet မှာ network fees အတွက် TON အပိုထားပါ။ မသေချာသော Fragment လွှဲမှုကို app က ထပ်မလွှဲပါ။
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-Fragment quote မရလျှင် Stars checkout ကို ယာယီပိတ်ပါတယ်။ ဈေးပြောင်းလျှင် ဈေးအသစ်ကို စစ်ပြီး ထပ်အတည်ပြုရပါမယ်။ Owner panel ၏ Stars tier နှုန်းဟောင်းများသည် Stars checkout ကို မသက်ရောက်တော့ပါ။ Public quote format သည် Fragment ၏ အပြောင်းအလဲများအပေါ် မူတည်ပြီး delivery၊ network fee၊ bonus နဲ့ exchange rate တို့ကြောင့် 15% အမြတ် အာမခံချက်မဟုတ်ပါ။ Wallet ချိတ်ခြင်းသည် ငွေပို့ခြင်း မဟုတ်ပါ။ TON checkout အတွက် `TONCONNECT_WALLET_ADDRESS` နဲ့ Stars delivery setup လိုပါတယ်။
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:25f2ff2db0fa781afcd4ef29e41250f13a36569feccb481d07c75defd29adefc -->
+
+Fragment quote မရလျှင် Stars checkout ကို ယာယီပိတ်ပါတယ်။ ဈေးပြောင်းလျှင် ဈေးအသစ်ကို စစ်ပြီး ထပ်အတည်ပြုရပါမယ်။ Public quote၊ delivery၊ network fee၊ bonus နဲ့ exchange rate တို့ကြောင့် 15% အမြတ် အာမခံချက်မဟုတ်ပါ။ Wallet ချိတ်ခြင်းသည် ငွေပို့ခြင်း မဟုတ်ပါ။ TON checkout အတွက် TON owner wallet နဲ့ Stars delivery setup လိုပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import re
+from functools import lru_cache
 from urllib.parse import urlencode
 
 import httpx
@@ -14,6 +15,7 @@ from tonsdk.utils import from_nano
 
 from .database import SessionLocal
 from .models import Order
+from .owner_wallet_config import owner_wallet_address_setting, uses_ton_wallet_settings
 from .ton_checkout import mainnet_address
 
 load_dotenv()
@@ -69,9 +71,40 @@ def _load_fragment_cookies() -> dict:
 
 
 def _get_mnemonics() -> list[str]:
-    if not FRAGMENT_WALLET_MNEMONICS:
-        raise RuntimeError("FRAGMENT_WALLET_MNEMONICS is not set")
-    return [word for word in FRAGMENT_WALLET_MNEMONICS.split() if word]
+    value = os.getenv("TON_WALLET_MNEMONICS") if uses_ton_wallet_settings() else FRAGMENT_WALLET_MNEMONICS
+    if not value or (uses_ton_wallet_settings() and not owner_wallet_address_setting()):
+        raise RuntimeError("Owner wallet mnemonic and address are required")
+    return value.split()
+
+
+def _wallet_version(mnemonics: list[str]) -> str:
+    if not uses_ton_wallet_settings():
+        return FRAGMENT_WALLET_VERSION
+    address = mainnet_address(owner_wallet_address_setting())
+    return _match_wallet_version(tuple(mnemonics), address)
+
+
+@lru_cache(maxsize=1)
+def _match_wallet_version(mnemonics: tuple[str, ...], address: str) -> str:
+    # Only versions supported by the installed TON sending library are considered.
+    for version in (WalletVersionEnum.v2r1, WalletVersionEnum.v2r2,
+                    WalletVersionEnum.v3r1, WalletVersionEnum.v3r2,
+                    WalletVersionEnum.v4r1, WalletVersionEnum.v4r2):
+        try:
+            _, _, _, wallet = Wallets.from_mnemonics(list(mnemonics), version, workchain=0)
+        except InvalidMnemonicsError as exc:
+            raise ValueError("Invalid owner wallet mnemonic") from exc
+        if mainnet_address(wallet.address.to_string(False)) == address:
+            return version.value
+    raise ValueError("Wallet address does not match a supported version of this mnemonic")
+
+
+def _wallet_testnet() -> bool:
+    return False if uses_ton_wallet_settings() else FRAGMENT_TESTNET
+
+
+def _wallet_send_mode() -> int:
+    return 1 if uses_ton_wallet_settings() else FRAGMENT_SEND_MODE
 
 
 def _get_public_key_hex(mnemonics: list[str], version: str) -> str:
@@ -84,14 +117,13 @@ def _get_public_key_hex(mnemonics: list[str], version: str) -> str:
 
 
 def validate_fragment_funding_wallet(receiving_address: str) -> None:
-    if FRAGMENT_TESTNET:
+    if _wallet_testnet():
         raise ValueError("Stars wallet checkout requires Fragment mainnet")
-    if FRAGMENT_SEND_MODE not in (1, 3):
+    if _wallet_send_mode() not in (1, 3):
         raise ValueError("Stars wallet checkout requires separate network fees")
     try:
-        _, _, _, wallet = Wallets.from_mnemonics(
-            _get_mnemonics(), WalletVersionEnum(FRAGMENT_WALLET_VERSION), workchain=0,
-        )
+        mnemonics = _get_mnemonics()
+        _, _, _, wallet = Wallets.from_mnemonics(mnemonics, WalletVersionEnum(_wallet_version(mnemonics)), workchain=0)
     except InvalidMnemonicsError as exc:
         raise ValueError("Invalid Fragment funding wallet setup") from exc
     if mainnet_address(wallet.address.to_string(False)) != receiving_address:
@@ -171,7 +203,7 @@ def _decode_payload(encoded_payload: str) -> str:
 
 async def _get_payment_data(recipient: str, quantity: int, mnemonics: list[str]) -> tuple[str, int, str]:
     cookies = _load_fragment_cookies()
-    public_key_hex = _get_public_key_hex(mnemonics, FRAGMENT_WALLET_VERSION)
+    public_key_hex = _get_public_key_hex(mnemonics, _wallet_version(mnemonics))
     hash_value = await _get_fragment_hash(cookies)
     url = f"{FRAGMENT_BASE_URL}/api?hash={hash_value}"
 
@@ -230,13 +262,13 @@ async def _send_ton(
         client_kwargs["base_url"] = TONCENTER_BASE_URL
 
     try:
-        provider = TonCenterClient(testnet=FRAGMENT_TESTNET, api_key=TONCENTER_API_KEY, **client_kwargs)
+        provider = TonCenterClient(testnet=_wallet_testnet(), api_key=TONCENTER_API_KEY, **client_kwargs)
     except TypeError:
         try:
-            provider = TonCenterClient(testnet=FRAGMENT_TESTNET, key=TONCENTER_API_KEY, **client_kwargs)
+            provider = TonCenterClient(testnet=_wallet_testnet(), key=TONCENTER_API_KEY, **client_kwargs)
         except TypeError:
-            provider = TonCenterClient(testnet=FRAGMENT_TESTNET, **client_kwargs)
-    wallet = Wallet(mnemonics=mnemonics, version=FRAGMENT_WALLET_VERSION, provider=provider)
+            provider = TonCenterClient(testnet=_wallet_testnet(), **client_kwargs)
+    wallet = Wallet(mnemonics=mnemonics, version=_wallet_version(mnemonics), provider=provider)
 
     ton_amount = from_nano(amount, "ton")
     clean_payload = payload.replace("\n", " ")
@@ -251,7 +283,7 @@ async def _send_ton(
         destination_address=destination_address,
         amount=ton_amount,
         message=payload,
-        send_mode=FRAGMENT_SEND_MODE,
+        send_mode=_wallet_send_mode(),
     )
     if status != 200:
         logger.error("Fragment transaction failed")
