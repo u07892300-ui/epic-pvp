@@ -88,13 +88,14 @@ FastAPI backend (backend/app)
 cp .env.example .env
 ```
 
-2. Минимально заполните в `.env`:
-- `BOT_TOKEN`
-- `API_AUTH_KEY`
-- `MONGODB_URI` и `MONGODB_DB` для подключения к MongoDB Atlas.
-- ключи выбранного платежного провайдера (`CRYPTOBOT_TOKEN` или `PLATEGA_*` и т.д.)
-- `MINI_APP_URL`
+<!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated-section:v1:a52911a311451d98d9ff04cc5abf0d5323fbb5d8671714966cea2cd0dbb5514b -->
+
+2. Для запуска заполните `BOT_TOKEN`, `MONGODB_URI` и `TG_OWNER_ID`. База `more_stars` используется по умолчанию. Для локального доступа к Telegram Mini App дополнительно укажите публичный HTTPS `MINI_APP_URL`. Платежи и доставка требуют отдельной настройки: [optional configuration](docs/optional-env.md).
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 3. Запустите сервисы:
 ```bash
 docker compose up -d --build
@@ -114,7 +115,13 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 Важно: backend требует MongoDB с поддержкой транзакций и настройки подключения в `.env`.
 
 ## Переменные окружения
-Полный список см. в `.env.example`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:366d9dc18229ca5e4a15430ac52044bec7a7858396542f19178a81bfb83d2185 -->
+
+Три основные переменные приведены в `.env.example`; дополнительные описаны в [optional configuration](docs/optional-env.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Критичные группы:
 - Telegram/бот: `BOT_TOKEN`, `MINI_APP_URL`

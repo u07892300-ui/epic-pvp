@@ -30,7 +30,6 @@ from .config import (
     MSK,
     TG_CHANNEL_URL,
     TG_OWNER_ID,
-    TG_MINI_APP_LINK,
     TG_SUPPORT_URL,
     REFERRAL_PERCENT,
     STAR_COST_RATE_SOURCE,
@@ -48,7 +47,7 @@ from .api.public import router as public_router
 from .api.orders import build_orders_router
 from .api.webhooks import build_webhooks_router
 from .admin_panel import render_admin_panel
-from . import admin_auth
+from . import admin_auth, config
 from .crypto_pay import verify_signature
 from .crypto import convert_rub_to_crypto, convert_to_rub, get_usdtrub_rate, get_moex_usdrub_rate
 from .database import ConcurrentWrite, SessionLocal
@@ -90,7 +89,7 @@ from .utils import now_msk
 from .robokassa_service import verify_result_signature
 from .fragment import send_purchase_to_fragment
 from .gifts import send_star_gift, send_premium_gift, close_gift_client
-from bot import send_user_message, send_admin_message, send_user_notice, build_admin_dispatcher, get_bot
+from bot import send_user_message, send_admin_message, send_user_notice, build_admin_dispatcher, get_bot, ensure_bot_username
 
 
 load_dotenv()
@@ -109,7 +108,7 @@ PLATEGA_WEBHOOK_IP_ALLOWLIST = {
     ip.strip() for ip in (os.getenv("PLATEGA_WEBHOOK_IP_ALLOWLIST") or "").split(",") if ip.strip()
 }
 PLATEGA_WEBHOOK_TOKEN = os.getenv("PLATEGA_WEBHOOK_TOKEN")
-MINI_APP_URL = os.getenv("MINI_APP_URL")
+MINI_APP_URL = config.mini_app_url()
 BONUS_MIN_STARS = int(os.getenv("BONUS_MIN_STARS", "50"))
 TONCENTER_API_KEY = os.getenv("TONCENTER_API_KEY")
 TONCENTER_BASE_URL = os.getenv("TONCENTER_BASE_URL") or "https://toncenter.com"
@@ -550,6 +549,10 @@ async def _gift_retry_loop() -> None:
 @app.on_event("startup")
 async def _startup_tasks():
     init_schema()
+    try:
+        await ensure_bot_username()
+    except Exception:
+        logger.warning("Telegram bot username is temporarily unavailable")
     asyncio.create_task(_daily_report_loop())
     asyncio.create_task(_availability_loop())
     asyncio.create_task(_payment_sync_loop())
@@ -1471,8 +1474,13 @@ async def healthcheck():
 
 @app.get("/mini-app-config.js", include_in_schema=False)
 async def mini_app_config():
+    if not config.mini_app_link():
+        try:
+            await ensure_bot_username()
+        except Exception:
+            logger.warning("Telegram bot username is temporarily unavailable")
     public_config = {
-        "miniAppLink": TG_MINI_APP_LINK,
+        "miniAppLink": config.mini_app_link(),
         "channelUrl": TG_CHANNEL_URL,
         "supportUrl": TG_SUPPORT_URL,
     }

@@ -1,5 +1,8 @@
 """Runtime shop settings shared by checkout, customer UI, and the owner panel."""
 import json
+import os
+import re
+from pathlib import Path
 from typing import Literal
 
 from fastapi import HTTPException
@@ -64,6 +67,44 @@ def update_store_controls(db, payload: StoreControlsUpdate):
     return {**DEFAULTS, **overrides}
 
 
+def payment_capabilities():
+    """Report configured prerequisites without exposing their values."""
+    env = os.environ
+    words = (env.get("FRAGMENT_WALLET_MNEMONICS") or "").split()
+    wallet = len(words) in (12, 24) and not any(re.fullmatch(r"word[0-9]+", word) for word in words)
+    cookie_file = (env.get("FRAGMENT_COOKIES_JSON") or "").strip()
+    if cookie_file:
+        cookies = Path(cookie_file).is_file()
+    else:
+        cookies = bool(
+            env.get("FRAGMENT_COOKIES")
+            or any(env.get(key) for key in (
+                "FRAGMENT_COOKIE_STEL_DT", "FRAGMENT_COOKIE_STEL_SSID",
+                "FRAGMENT_COOKIE_STEL_TOKEN", "FRAGMENT_COOKIE_STEL_TON_TOKEN",
+            ))
+        )
+
+    session = (env.get("PYROFORK_SESSION") or "example.session").strip()
+    session_path = Path(session)
+    if not session_path.is_absolute() and session_path.parent == Path("."):
+        session_path = Path(env.get("PYROFORK_SESSION_DIR") or "/tmp/pyrofork_sessions") / session_path
+    if session_path.suffix != ".session":
+        session_path = session_path.with_name(session_path.name + ".session")
+    gift_sender = bool(
+        (env.get("PYROFORK_API_ID") or "").isdigit()
+        and env.get("PYROFORK_API_HASH")
+        and (env.get("PYROFORK_SESSION_STRING") or session_path.is_file())
+    )
+    return {
+        "stars_delivery": bool(wallet and cookies),
+        "gift_delivery": gift_sender,
+        "crypto_enabled": bool(env.get("CRYPTOBOT_TOKEN")),
+        "platega_enabled": bool(env.get("PLATEGA_MERCHANT_ID") and env.get("PLATEGA_SECRET")),
+        "ton_enabled": bool(env.get("TONCONNECT_WALLET_ADDRESS")),
+        "stars_invoice_enabled": bool(env.get("BOT_TOKEN")),
+    }
+
+
 def require_checkout(db, product: str, method: str):
     settings = read_store_controls(db)
     product_enabled = {
@@ -72,3 +113,12 @@ def require_checkout(db, product: str, method: str):
     }.get(product, True)
     if not (settings["checkout_enabled"] and product_enabled and settings[method]):
         raise HTTPException(status_code=503, detail="Checkout unavailable for this product or payment method")
+
+    capabilities = payment_capabilities()
+    delivery_ready = {
+        "stars": capabilities["stars_delivery"],
+        "gift": capabilities["gift_delivery"],
+        "premium": capabilities["gift_delivery"],
+    }.get(product, True)
+    if not (delivery_ready and capabilities[method]):
+        raise HTTPException(status_code=503, detail="Payment or delivery provider is not configured")

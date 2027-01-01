@@ -4,7 +4,13 @@
 
 ## Owner panel ဘယ်လိုဖွင့်မလဲ
 
-1. Railway app service ရဲ့ Variables မှာ `TG_OWNER_ID` ကို owner ရဲ့ Telegram numeric user ID နဲ့ သတ်မှတ်ပါ။ `BOT_TOKEN`, `TG_BOT_USERNAME`, `TG_MINI_APP_SHORT_NAME`, `MINI_APP_URL` နဲ့ database settings တွေလည်း လိုပါတယ်။ [Railway setup](railway.md) ကို ကြည့်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f4678fb38dcdf1027d29af63dda179d9dedf24f12fe419938eb3b0af93d65069 -->
+
+1. Railway app service ရဲ့ Variables မှာ `BOT_TOKEN`, `MONGODB_URI`, `TG_OWNER_ID` ထည့်ပါ။ `TG_OWNER_ID` က owner ရဲ့ Telegram numeric user ID ဖြစ်ပါတယ်။ [Railway setup](railway.md) ကို ကြည့်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:0fcb43a7638269425f3dc84dafb1bbc75d9353dfafd5af4392087e2f72e505ed -->

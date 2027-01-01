@@ -944,9 +944,10 @@
 <script>
 
 const publicConfig = window.moreStarsConfig || {};
-const miniAppLink = publicConfig.miniAppLink || "https://t.me/more_stars_bot/app";
+const miniAppLink = publicConfig.miniAppLink || "";
 document.querySelectorAll("[data-mini-app-link]").forEach(link => {
-  link.href = `${miniAppLink}?startapp=1`;
+  if (miniAppLink) link.href = `${miniAppLink}?startapp=1`;
+  else link.style.display = "none";
 });
 
 // Данные о покупке
@@ -1764,6 +1765,7 @@ let storeControls = {
   support_url: publicConfig.supportUrl,
   channel_url: publicConfig.channelUrl,
 };
+let paymentCapabilities = {};
 
 function applyStoreControls() {
   const canBuy = storeControls.checkout_enabled !== false;
@@ -1789,15 +1791,17 @@ applyStoreControls();
 
 function updatePaymentAvailability(pkg) {
   const productAllowed = storeControls.checkout_enabled !== false
-    && (pkg.product_type !== "stars" || storeControls.stars_enabled !== false)
-    && (pkg.product_type !== "gift" || storeControls.gifts_enabled !== false);
+    && (pkg.product_type !== "stars" || (storeControls.stars_enabled !== false && paymentCapabilities.stars_delivery))
+    && (pkg.product_type !== "gift" || (storeControls.gifts_enabled !== false && paymentCapabilities.gift_delivery))
+    && (pkg.product_type !== "premium" || paymentCapabilities.gift_delivery);
   const payable = productAllowed && ["stars", "gift", "premium"].includes(pkg.product_type);
   let visible = false;
   for (const [method, flag] of [
     ["cryptobot", "crypto_enabled"], ["sbp", "platega_enabled"],
     ["ton", "ton_enabled"], ["stars", "stars_invoice_enabled"],
   ]) {
-    const enabled = payable && storeControls[flag] !== false && (method !== "stars" || pkg.product_type === "gift");
+    const enabled = Boolean(payable && storeControls[flag] !== false && paymentCapabilities[flag] === true
+      && (method !== "stars" || pkg.product_type === "gift"));
     const button = document.getElementById("pay-" + method);
     button.style.display = enabled ? "inline-flex" : "none";
     const fee = document.getElementById("fee-" + (method === "cryptobot" ? "crypto" : method));
@@ -2119,6 +2123,7 @@ async function loadPublicSettings() {
   tier1Max = Number(data.tier_1_max || tier1Max);
   tier2Max = Number(data.tier_2_max || tier2Max);
   storeControls = {...storeControls, ...data.store_controls};
+  paymentCapabilities = data.payment_capabilities || {};
   refreshStarsPricing();
   applyStoreControls();
 
@@ -2258,10 +2263,11 @@ function setUserFromTelegram(){
         uname.textContent=user.username?`@${user.username}`:(user.first_name||'User');
         uid.textContent=user.id||'';
         const refCode = `ref_${user.id}`;
-        const fullRef=`${miniAppLink}?startapp=${refCode}`;
+        const fullRef=miniAppLink ? `${miniAppLink}?startapp=${refCode}` : "";
         ref.textContent=formatRefLink(fullRef);
         ref.title=fullRef;
-        ref.href=fullRef;
+        if (fullRef) ref.href=fullRef;
+        else ref.removeAttribute("href");
         // attach referral if present
         const startParam = window.Telegram?.WebApp?.initDataUnsafe?.start_param;
         if (startParam) {

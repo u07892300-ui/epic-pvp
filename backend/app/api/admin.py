@@ -9,7 +9,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import or_
 
-from .. import admin_auth
+from .. import admin_auth, config
 from ..audit import format_audit_line_with_user, format_gift_audit_line_with_user
 from ..config import (
     ADMIN_REPORT_TIME,
@@ -18,7 +18,6 @@ from ..config import (
     REFERRAL_PERCENT,
     STAR_COST_RATE_SOURCE,
     STAR_COST_USD_PER_100,
-    TG_BOT_LINK,
 )
 from ..crypto import get_moex_usdrub_rate, get_usdtrub_rate
 from ..database import SessionLocal
@@ -194,6 +193,12 @@ async def admin_promo_create(request: Request, payload: AdminPromoPayload):
 @router.post("/admin/bonus/claim")
 async def admin_bonus_claim(request: Request, payload: AdminBonusClaimPayload):
     admin_auth.require_admin(request)
+    if not config.bot_link():
+        from bot import ensure_bot_username
+        try:
+            await ensure_bot_username()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Telegram bot identity unavailable") from exc
     token = secrets.token_hex(12)
     expires_at = None
     if payload.ttl_minutes:
@@ -214,7 +219,7 @@ async def admin_bonus_claim(request: Request, payload: AdminBonusClaimPayload):
         return {
             "status": "ok",
             "token": token,
-            "link": f"{TG_BOT_LINK}?start=bonus_{token}",
+            "link": f"{config.bot_link()}?start=bonus_{token}",
             "expires_at": expires_at.isoformat() if expires_at else None,
         }
     finally:

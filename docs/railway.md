@@ -12,7 +12,13 @@ Railway မှာ app service တစ်ခုကို run ပြီး သင�
 
 ## ၁။ Project နဲ့ domain ထည့်ပါ
 
-1. @BotFather မှာ bot အသစ်ဖန်တီးပြီး bot token နဲ့ username ကိုယူပါ။ Mini App short name ကို `app` လို့သုံးနိုင်ပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:49b1297de645f330bf84d2afe7fdc898a68fc570bfcdb5cb931f377406613f4e -->
+
+1. @BotFather မှာ bot အသစ်ဖန်တီးပြီး bot token ကို ယူပါ။ App က bot username ကို Telegram မှ အလိုအလျောက် ယူပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 2. Railway project ထဲမှာ GitHub က `epic-pvp` ကို app service အဖြစ် ထည့်ပါ။ ဒီပြင်ဆင်မှုပါတဲ့ branch ကို ရွေးပြီး Root Directory ကို repo root အတိုင်းထားပါ။ Start Command ကို မဖြည့်ပါနဲ့။ Root `Dockerfile` က Railway ပေးတဲ့ `PORT` ကို သုံးပါတယ်။
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -28,17 +34,17 @@ Railway မှာ app service တစ်ခုကို run ပြီး သင�
 
 <!-- coderabbit-ai-generated-section:v1:0356f55a8469e41111f6ef3293d87631ab3c44d60d4fab2728ee396032696f3d -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:00211ec599db9211295b40f0554857e82aec34782b07a293a9770f1f730711f7 -->
+
 ```dotenv
-BOT_TOKEN=YOUR_BOT_TOKEN
-TG_BOT_USERNAME=your_bot_username
-TG_MINI_APP_SHORT_NAME=app
+BOT_TOKEN=YOUR_BOTFATHER_TOKEN
+MONGODB_URI=YOUR_MONGODB_ATLAS_URI
 TG_OWNER_ID=YOUR_NUMERIC_TELEGRAM_USER_ID
-ADMIN_CHAT_ID=
-MINI_APP_URL=https://YOUR-APP.up.railway.app
-ALLOW_UNVERIFIED_INITDATA=false
-MONGODB_URI=<Atlas Drivers URI with rotated password>
-MONGODB_DB=more_stars
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -46,12 +52,26 @@ MONGODB_DB=more_stars
 
 <!-- coderabbit-ai-generated-section:v1:a4baaf289fc554b13f4d478e40603d0e5bd0730128fb5a3ed5af6d21492aea00 -->
 
-`MONGODB_URI` ကို Railway Variables ထဲမှာသာ ထည့်ပါ။ `MONGODB_DB` က app သုံးမယ့် database နာမည်ပါ။ PostgreSQL data အဟောင်းရှိရင် အလိုအလျောက် မရွှေ့ပါ။ `TG_OWNER_ID` မှာ ကိုယ်ပိုင် Telegram account ရဲ့ numeric user ID ထည့်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:78e7ac5b3261139ade197971f88f26fb4c160a2ca95557e801b82ebd4bbb0218 -->
+
+သုံးခုသာ ထည့်လျှင် app၊ bot နဲ့ owner panel ကို run နိုင်ပါတယ်။ `MONGODB_URI` ကို Railway Variables ထဲမှာသာ ထည့်ပါ။ Default database name က `more_stars` ပါ။ `TG_OWNER_ID` မှာ ကိုယ်ပိုင် Telegram account ရဲ့ numeric ID ထည့်ပါ။ Railway public domain ကို app က အလိုအလျောက် သုံးပါတယ်။ PostgreSQL data အဟောင်းကို အလိုအလျောက် မရွှေ့ပါ။
+
+Payment နဲ့ Stars/Gift delivery စလုပ်ဖို့ provider credentials လိုပါတယ်။ မပြည့်သေးရင် payment buttons မရနိုင်ဘဲ အော်ဒါအသစ်ကို server က ငြင်းပါမယ်။ Owner panel မှာ payment enable လုပ်ရုံနဲ့ credentials မပြည့်ဘဲ ငွေကောက်၍ မရပါ။ [Optional variables](optional-env.md) မှာ setup အသေးစိတ် ကြည့်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
 6. Deploy logs အဆင်ပြေပြီး `https://YOUR-APP.up.railway.app/healthz` က `{"status":"ok"}` ပြန်တာ စစ်ပါ။ App စတင်ချိန်မှာ database schema ကို ပြင်ဆင်ပါတယ်။
-7. @BotFather မှာ `/newapp` နဲ့ bot ကိုရွေး၊ Web App URL အဖြစ် Railway domain ကိုထည့်ပြီး short name ကို `TG_MINI_APP_SHORT_NAME` နဲ့ တူအောင်ထားပါ။ Bot ဆီ `/start` ပို့ပြီး Open App ခလုတ်ကနေ ဝင်ပါ။ Browser မှာ domain ဖွင့်ရင် စာမျက်နှာကို ကြည့်နိုင်ပေမယ့် ဝယ်ယူမှုကို Telegram ထဲကနေ စမ်းပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cb3e598abaca07281b011e8fae4433d33af13d0e7934c19139d68c3ffef44556 -->
+
+7. @BotFather မှာ `/newapp` နဲ့ bot ကိုရွေးပါ။ Web App URL အဖြစ် Railway ကပေးတဲ့ HTTPS domain ကိုထည့်ပြီး short name ကို `app` လို့ သတ်မှတ်ပါ။ Bot ဆီ `/start` ပို့ပြီး Open App ခလုတ်ကနေ ဝင်ပါ။ Short name မတူရင် optional `TG_MINI_APP_SHORT_NAME` ကို အဲဒီနာမည်နဲ့ သတ်မှတ်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## ၂။ Owner / Admin
 
@@ -100,7 +120,13 @@ OTP မရရင် Telegram ID၊ bot token၊ bot private chat `/start` ပိ
 | Gift delivery | `PYROFORK_API_ID`, `PYROFORK_API_HASH`, `PYROFORK_SESSION_STRING` သို့မဟုတ် persistent volume မှာ session file ထားပြီး `PYROFORK_SESSION_DIR` + `PYROFORK_SESSION`။ |
 | Support / Channel buttons | `TG_SUPPORT_URL`, `TG_CHANNEL_URL` ကို ကိုယ့် Telegram links နဲ့ ဖြည့်ပါ။ |
 
-Payment နဲ့ fulfillment credentials မပြည့်စုံရင် app ဖွင့်တာနဲ့ admin login ကို အရင်စမ်းပါ။ Payment methods ပေါ်နေနိုင်တာကြောင့် customer တွေဆီ link မဖြန့်ခင် သုံးမယ့် channel ကို စမ်းသပ် order တစ်ခုနဲ့ payment မှ delivery အထိ စစ်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a8052084740bd346d291800e565a1b8e296dcd49184f5f1fd194b9bfb91ca881 -->
+
+Payment နဲ့ delivery credentials မပြည့်စုံရင် app ဖွင့်တာနဲ့ admin login ကို အရင်စမ်းပါ။ Credentials ဖြည့်ပြီးနောက် customer တွေဆီ link မဖြန့်ခင် သုံးမယ့် channel ကို စမ်းသပ် order တစ်ခုနဲ့ payment မှ delivery အထိ စစ်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## ၄။ Local run
 
@@ -112,11 +138,23 @@ Payment နဲ့ fulfillment credentials မပြည့်စုံရင် a
 
 <!-- coderabbit-ai-generated-section:v1:7172b8d75d59a42adfafe116475051b1f6b6c54a8f11aa67ca0fe17b42b1710f -->
 
-Local `.env` မှာ `MONGODB_URI` နဲ့ `MONGODB_DB` ကို ဖြည့်ပါ။ Local MongoDB သုံးရင် transactions ပံ့ပိုးတဲ့ replica set ဖြစ်ရပါမယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5771468a9d657adeb56e1d795ea595e10f2dcd5ff03684a10dcaf8469af08628 -->
+
+Local `.env` မှာ `BOT_TOKEN`, `MONGODB_URI`, `TG_OWNER_ID` ကို ဖြည့်ပါ။ `MONGODB_DB` မထည့်လျှင် `more_stars` ကို သုံးပါတယ်။ Local MongoDB သုံးရင် transactions ပံ့ပိုးတဲ့ replica set ဖြစ်ရပါမယ်။
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-<!-- /coderabbit-ai-generated:v1 --> Root `.env` ကို `.env.example` ကနေ ကူးပြီး Telegram settings နဲ့ DB host/port/password ကို ဖြည့်ပါ။
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 --> <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f93441b4b9da1098143f5bf84d561f00c1561667310bbce9b0e09c3f5d1d74ad -->
+
+Root `.env` ကို `.env.example` ကနေ ကူးပြီး variables များ ဖြည့်ပါ။ Local Mini App အတွက် public HTTPS `MINI_APP_URL` လိုပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```bash
 cd backend

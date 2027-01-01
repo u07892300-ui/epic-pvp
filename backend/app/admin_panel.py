@@ -466,6 +466,7 @@ def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
     <div class="card" data-page="store" OWNER_ONLY>
       <div class="section-title">Store controls</div>
       <p class="muted">Pausing checkout stops new orders. Existing payments and deliveries continue.</p>
+      <p class="muted">Payments require provider and delivery credentials configured in Railway.</p>
       <form id="store-controls">
         <fieldset class="stack" disabled>
           <label><input type="checkbox" name="checkout_enabled"> Accept new orders</label>

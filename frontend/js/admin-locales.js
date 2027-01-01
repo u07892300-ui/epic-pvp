@@ -791,6 +791,11 @@ const adminTranslations = {
     "en": "Premium",
     "my": "Premium",
     "ru": "Premium"
+  },
+  "Payments require provider and delivery credentials configured in Railway.": {
+    "en": "Payments require provider and delivery credentials configured in Railway.",
+    "ru": "Для оплаты требуются настройки платёжного провайдера и доставки в Railway.",
+    "my": "ငွေပေးချေရန် Railway မှာ payment နဲ့ ပို့ဆောင်မှု အချက်အလက်တွေ ဖြည့်ရန် လိုပါသည်။"
   }
 };
 function adminText(text) {

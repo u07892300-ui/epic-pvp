@@ -19,7 +19,8 @@ def test_owner_and_additional_admins(monkeypatch):
 
 def test_railway_serves_mini_app_and_api_on_same_origin(monkeypatch):
     monkeypatch.setattr(main, "MINI_APP_URL", "https://stars.example/")
-    monkeypatch.setattr(main, "TG_MINI_APP_LINK", "https://t.me/demo_bot/shop")
+    monkeypatch.setattr(config, "TG_BOT_USERNAME", "demo_bot")
+    monkeypatch.setattr(config, "TG_MINI_APP_SHORT_NAME", "shop")
     # No lifespan: this test does not connect to PostgreSQL or Telegram.
     client = TestClient(main.app)
     assert client.get("/healthz").json() == {"status": "ok"}

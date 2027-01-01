@@ -14,12 +14,31 @@ if TG_OWNER_ID:
         raise ValueError("TG_OWNER_ID must be a positive numeric Telegram user ID")
     ADMIN_CHAT_IDS.add(TG_OWNER_ID)
 
-TG_BOT_USERNAME = os.getenv("TG_BOT_USERNAME", "more_stars_bot").strip().lstrip("@")
-TG_MINI_APP_SHORT_NAME = os.getenv("TG_MINI_APP_SHORT_NAME", "app").strip()
+TG_BOT_USERNAME = (os.getenv("TG_BOT_USERNAME") or "").strip().lstrip("@")
+TG_MINI_APP_SHORT_NAME = (os.getenv("TG_MINI_APP_SHORT_NAME") or "app").strip()
 TG_CHANNEL_URL = os.getenv("TG_CHANNEL_URL", "").strip()
 TG_SUPPORT_URL = os.getenv("TG_SUPPORT_URL", "").strip()
-TG_BOT_LINK = f"https://t.me/{TG_BOT_USERNAME}"
-TG_MINI_APP_LINK = f"{TG_BOT_LINK}/{TG_MINI_APP_SHORT_NAME}"
+
+
+def bot_link():
+    return f"https://t.me/{TG_BOT_USERNAME}" if TG_BOT_USERNAME else ""
+
+
+def mini_app_link():
+    link = bot_link()
+    return f"{link}/{TG_MINI_APP_SHORT_NAME}" if link else ""
+
+
+def set_bot_username(username: str):
+    global TG_BOT_USERNAME
+    TG_BOT_USERNAME = username.strip().lstrip("@")
+
+
+def mini_app_url():
+    explicit = (os.getenv("MINI_APP_URL") or "").strip()
+    domain = (os.getenv("RAILWAY_PUBLIC_DOMAIN") or "").strip()
+    return explicit or (f"https://{domain}" if domain else "")
+
 
 REFERRAL_PERCENT = int(os.getenv("REFERRAL_PERCENT", "7"))
 ADMIN_REPORT_TIME = os.getenv("ADMIN_REPORT_TIME", "00:00")

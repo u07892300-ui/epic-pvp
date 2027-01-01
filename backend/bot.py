@@ -6,7 +6,8 @@ from aiogram import Dispatcher
 from aiogram.filters import Command
 from aiogram.types import Message
 from datetime import datetime, timedelta
-from app.config import TG_BOT_LINK, TG_CHANNEL_URL, TG_MINI_APP_LINK
+from app import config
+from app.config import TG_CHANNEL_URL
 from app.database import SessionLocal
 from app.models import PromoCode, BonusGrant, BonusClaim, BonusClaimRedemption, Order, User
 from app.utils import now_msk
@@ -31,6 +32,15 @@ def get_bot() -> Bot:
     return _bot
 
 
+async def ensure_bot_username() -> str:
+    if not config.TG_BOT_USERNAME:
+        info = await asyncio.wait_for(get_bot().get_me(), timeout=8)
+        if not info.username:
+            raise RuntimeError("Telegram bot has no username")
+        config.set_bot_username(info.username)
+    return config.TG_BOT_USERNAME
+
+
 _pending_broadcast: dict[str, str | None] = {}
 
 
@@ -46,7 +56,8 @@ def build_admin_dispatcher(admin_chat_ids: set[str]):
             token = parts[1].replace("bonus_", "", 1).strip()
             await _claim_bonus(message, token)
             return
-        link = f"{TG_MINI_APP_LINK}?startapp=1"
+        await ensure_bot_username()
+        link = f"{config.mini_app_link()}?startapp=1"
         rows = [[InlineKeyboardButton(text="Открыть приложение", url=link)]]
         if TG_CHANNEL_URL:
             rows.append([InlineKeyboardButton(text="Канал More Stars", url=TG_CHANNEL_URL)])
@@ -228,8 +239,9 @@ def build_admin_dispatcher(admin_chat_ids: set[str]):
         if len(parts) >= 5:
             source = " ".join(parts[4:])
 
+        await ensure_bot_username()
         token = _create_bonus_claim(stars=stars, ttl_minutes=ttl_minutes, max_uses=max_uses, source=source)
-        link = f"{TG_BOT_LINK}?start=bonus_{token}"
+        link = f"{config.bot_link()}?start=bonus_{token}"
         await message.answer(
             f"Бонус создан: {stars} ⭐\n"
             f"Ссылка: {link}\n"
@@ -531,12 +543,14 @@ async def _claim_bonus(message: Message, token: str) -> None:
     expiry_text = ""
     if bonus_expires:
         expiry_text = f"\nДействует до: {bonus_expires.astimezone(now_msk().tzinfo).strftime('%Y-%m-%d %H:%M')}"
-    link = f"{TG_MINI_APP_LINK}?startapp=1"
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="Открыть приложение", url=link)]
-        ]
-    )
+    try:
+        await ensure_bot_username()
+    except Exception:
+        logger.warning("Could not resolve bot username for bonus confirmation")
+    link = config.mini_app_link()
+    kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="Открыть приложение", url=f"{link}?startapp=1")]
+    ]) if link else None
     await message.answer(
         f"✅ Бонус активирован: {bonus_stars or 0} ⭐"
         f"{expiry_text}\n"
@@ -546,11 +560,14 @@ async def _claim_bonus(message: Message, token: str) -> None:
 
 async def send_user_message(chat_id: int, product_name: str):
     bot = get_bot()
-    link = f"{TG_MINI_APP_LINK}?startapp=1"
-    text = (
-        f"🎉 Оплата за <b>{product_name}</b> прошла успешно!\n\n"
-        f"<b><a href=\"{link}\">Купить еще</a></b>"
-    )
+    try:
+        await ensure_bot_username()
+    except Exception:
+        logger.warning("Could not resolve bot username for payment confirmation")
+    link = config.mini_app_link()
+    text = f"🎉 Оплата за <b>{product_name}</b> прошла успешно!"
+    if link:
+        text += f'\n\n<b><a href="{link}?startapp=1">Купить еще</a></b>'
     await bot.send_message(chat_id=chat_id, text=text)
 
 

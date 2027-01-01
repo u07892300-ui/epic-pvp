@@ -3,13 +3,14 @@ from datetime import datetime, time, timedelta, timezone
 
 import httpx
 
+from .config import mini_app_url
 from .database import SessionLocal
 from .models import Order, PaymentTransaction
 from .utils import now_msk
 from zoneinfo import ZoneInfo
 
 MSK = ZoneInfo("Europe/Moscow")
-MINI_APP_URL = os.getenv("MINI_APP_URL")
+MINI_APP_URL = mini_app_url()
 
 
 async def build_admin_report(target_date: datetime | None = None) -> str:

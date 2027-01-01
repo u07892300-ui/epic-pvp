@@ -229,3 +229,62 @@ def test_owner_controls_checkout_catalog_and_order_lookup(db, monkeypatch):
         db.query(Order).filter_by(order_id=order_id).delete()
         db.query(GiftCatalog).filter_by(gift_id=gift_id).delete()
         db.commit()
+
+
+def test_three_variable_startup_with_synthetic_telegram(db, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import admin_auth, config
+    from test_owner_panel import TOKEN, signed_init_data
+    import bot
+
+    class SyntheticBot:
+        async def get_me(self):
+            return type("Identity", (), {"username": "my_fixture_bot"})()
+
+    class SyntheticDispatcher:
+        async def start_polling(self, _):
+            await asyncio.Event().wait()
+
+    async def idle():
+        await asyncio.Event().wait()
+
+    for key in (
+        "FRAGMENT_WALLET_MNEMONICS", "FRAGMENT_COOKIES", "FRAGMENT_COOKIES_JSON",
+        "FRAGMENT_COOKIE_STEL_DT", "FRAGMENT_COOKIE_STEL_SSID", "FRAGMENT_COOKIE_STEL_TOKEN",
+        "FRAGMENT_COOKIE_STEL_TON_TOKEN", "PYROFORK_API_ID", "PYROFORK_API_HASH",
+        "PYROFORK_SESSION_STRING", "CRYPTOBOT_TOKEN", "PLATEGA_MERCHANT_ID",
+        "PLATEGA_SECRET", "TONCONNECT_WALLET_ADDRESS",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("BOT_TOKEN", TOKEN)
+    monkeypatch.setattr(config, "TG_BOT_USERNAME", "")
+    monkeypatch.setattr(config, "TG_MINI_APP_SHORT_NAME", "app")
+    monkeypatch.setattr(main, "BOT_TOKEN", TOKEN)
+    monkeypatch.setattr(main, "TG_OWNER_ID", "123456789")
+    monkeypatch.setattr(main, "MINI_APP_URL", "https://fixture.up.railway.app")
+    monkeypatch.setattr(main, "API_AUTH_KEY", "fixture-orders-key")
+    monkeypatch.setattr(admin_auth, "_sessions", {})
+    monkeypatch.setattr(bot, "get_bot", SyntheticBot)
+    monkeypatch.setattr(main, "get_bot", SyntheticBot)
+    monkeypatch.setattr(main, "build_admin_dispatcher", lambda _: SyntheticDispatcher())
+    for name in ("_daily_report_loop", "_availability_loop", "_payment_sync_loop", "_gift_retry_loop"):
+        monkeypatch.setattr(main, name, idle)
+
+    with TestClient(main.app, base_url="https://fixture.up.railway.app") as client:
+        assert client.get("/healthz").json() == {"status": "ok"}
+        assert "https://t.me/my_fixture_bot/app" in client.get("/mini-app-config.js").text
+        assert client.get("/tonconnect-manifest.json").json()["url"] == "https://fixture.up.railway.app"
+        caps = client.get("/api/settings/public").json()["payment_capabilities"]
+        assert not caps["stars_delivery"] and not caps["gift_delivery"]
+        assert not caps["crypto_enabled"] and not caps["platega_enabled"] and not caps["ton_enabled"]
+        headers = {"x-api-key": "fixture-orders-key"}
+        order = {"user_id": "123456789", "recipient": "self", "product_type": "stars",
+                 "quantity": 100, "amount_rub": 120, "currency": "USDT"}
+        for method in ("crypto", "platega", "tonconnect"):
+            assert client.post(f"/orders/{method}", headers=headers, json=order).status_code == 503
+        gift = {"user_id": "123456789", "recipient": "self", "product_type": "gift",
+                "gift_id": 1234, "amount_rub": 120}
+        assert client.post("/orders/stars", headers=headers, json=gift).status_code == 503
+        owner = client.post("/api/owner/session", headers={"X-Telegram-Init-Data": signed_init_data(123456789)})
+        assert owner.status_code == 200
+        assert "Store controls" in client.get("/admin/panel").text

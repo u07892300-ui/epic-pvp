@@ -1,0 +1,35 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+# Optional configuration
+
+Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGODB_URI`, `TG_OWNER_ID` သာ လိုပါတယ်။ အောက်ပါ variables များကို မသုံးရင် မထည့်ပါနှင့်။ သုံးခုတည်းဖြင့် ငွေပေးချေမှု သို့မဟုတ် Stars/Gift ပို့ဆောင်မှု မပြီးနိုင်ပါ။
+
+## Telegram နှင့် URL
+
+- `TG_BOT_USERNAME` — အလိုအလျောက်ယူထားသည့် bot username ကို override လုပ်လိုလျှင်။
+- `TG_MINI_APP_SHORT_NAME` — BotFather မှာ short name ကို `app` မဟုတ်ဘဲ အခြားတစ်ခုထားလျှင်။
+- `MINI_APP_URL` — Railway public domain အစား custom HTTPS app URL သုံးလိုလျှင်။
+- `TG_SUPPORT_URL`, `TG_CHANNEL_URL` — HTTPS support/channel links; owner panel မှာလည်း ပြောင်းနိုင်ပါတယ်။
+- `ADMIN_CHAT_ID`, `ADMIN_OTP_TTL_MIN` — နောက်ထပ် admin IDs နှင့် OTP သက်တမ်း။
+- `MONGODB_DB` — database name; default `more_stars`။
+
+## Payment နှင့် delivery
+
+ဆိုင်ကို မျှဝေမီ လက်တွေ့ payment မှ delivery အထိ test လုပ်ပါ။ Configuration ဖြည့်ထားကြောင်း စစ်ခြင်းသည် provider connection အလုပ်လုပ်ကြောင်း အာမခံချက် မဟုတ်ပါ။
+
+- **Stars delivery:** `FRAGMENT_WALLET_MNEMONICS` နဲ့ `FRAGMENT_COOKIES` JSON၊ `FRAGMENT_COOKIES_JSON` path၊ သို့မဟုတ် `FRAGMENT_COOKIE_STEL_DT`, `FRAGMENT_COOKIE_STEL_SSID`, `FRAGMENT_COOKIE_STEL_TOKEN`, `FRAGMENT_COOKIE_STEL_TON_TOKEN` ထဲမှ သက်ဆိုင်ရာ cookie များ လိုပါတယ်။ Optional `FRAGMENT_WALLET_VERSION`, `FRAGMENT_TESTNET`, `FRAGMENT_SEND_MODE`, `FRAGMENT_SHOW_SENDER`, `TONCENTER_API_KEY`, `TONCENTER_BASE_URL`။
+- **Gift delivery:** `PYROFORK_API_ID`, `PYROFORK_API_HASH`, `PYROFORK_SESSION_STRING` သို့မဟုတ် persistent volume ပေါ်ရှိ `PYROFORK_SESSION` file နှင့် `PYROFORK_SESSION_DIR`။ Optional `PYROFORK_NO_UPDATES` နဲ့ `GIFT_RETRY_INTERVAL_SEC`, `GIFT_RETRY_MAX_ATTEMPTS`။
+- **Crypto Pay:** `CRYPTOBOT_TOKEN` နဲ့ သင့် account/environment ကိုက်ညီသော `CRYPTO_PAY_API_URL`။ Default က testnet ဖြစ်ပါတယ်။
+- **Platega:** `PLATEGA_MERCHANT_ID`, `PLATEGA_SECRET`, `PLATEGA_WEBHOOK_TOKEN`။ လိုအပ်လျှင် `PLATEGA_WEBHOOK_SIGNING_SECRET`, `PLATEGA_WEBHOOK_IP_ALLOWLIST`, `PLATEGA_RETURN_URL`, `PLATEGA_FAIL_URL` နဲ့ `PLATEGA_PAYMENT_METHOD`။
+- **TON Connect:** `TONCONNECT_WALLET_ADDRESS`၊ လိုအပ်လျှင် `TONCENTER_API_KEY` နဲ့ `TONCENTER_BASE_URL`။
+- **Gift payment via Telegram Stars:** bot token နဲ့ gift delivery setup လိုပါတယ်။ Optional `TELEGRAM_STARS_PROVIDER_TOKEN`, `TG_STARS_ORDER_TTL_MIN`။
+
+Stars နဲ့ gifts အတွက် သက်ဆိုင်ရာ delivery setup နှင့် ရွေးထားသည့် payment provider နှစ်မျိုးလုံး configure လုပ်ပြီးမှ checkout ရရှိပါမယ်။ Owner panel ၏ Store controls က သီးခြား ဖွင့်ပိတ်နိုင်ပါတယ်။ အရင်က ပြုလုပ်ထားသော payment နဲ့ delivery တွေကို configuration အပြောင်းအလဲက ဖျက်မပစ်ပါ။
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b0305cc998a5405c9b0482cfcb8bfd86f7cf4824bc11212de726267985427c76 -->
+
+Application ကို Railway ကနေ run လျှင် domain ကို Settings → Networking မှာ အရင် Generate လုပ်ပြီး BotFather `/newapp` နဲ့ `app` short name ကို တစ်ကြိမ် register လုပ်ရပါမယ်။ Local development မှာ `MINI_APP_URL` လိုနိုင်ပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
