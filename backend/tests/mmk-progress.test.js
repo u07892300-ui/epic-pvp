@@ -122,3 +122,24 @@ test("accepted purchase remains visible if the next balance refresh fails", asyn
   assert.equal(f.get("mmk-progress-warning").hidden, false);
   assert.equal(f.get("mmk-buy-button").disabled, true);
 });
+
+test("a changed rate is shown and the customer must confirm again", async () => {
+  const f = fixture();
+  const balance = rate => ({balance_mmk: 10000, rate_mmk_per_ton: rate, min_purchase_mmk: rate / 10,
+    purchase_available: true, pending_purchase: null, entries: []});
+  f.setResponse(async () => ({ok: true, json: async () => balance(4300)}));
+  await f.window.mmkProfile.load();
+  f.get("mmk-buy").listeners.submit({preventDefault() {}});
+  f.setResponse(async (url, options) => {
+    if (url === "/api/mmk/purchases") {
+      assert.equal(JSON.parse(options.body).expected_rate_mmk_per_ton, 4300);
+      return {ok: false, status: 409, json: async () => ({detail: "ton_rate_changed"})};
+    }
+    return {ok: true, json: async () => balance(5000)};
+  });
+  await f.get("mmk-confirm").listeners.click();
+  assert.equal(f.get("mmk-confirmation").hidden, true);
+  assert.match(f.get("mmk-status").textContent, /rate changed/);
+  assert.equal(f.get("mmk-rate").textContent, "1 TON = 5,000 MMK");
+  assert.equal(f.get("mmk-quote").textContent, "You receive: 0.86 TON");
+});

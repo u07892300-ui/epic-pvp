@@ -1,5 +1,9 @@
 const adminLanguage = ['en', 'my'].includes(localStorage.getItem('lang')) ? localStorage.getItem('lang') : 'ru';
 const adminTranslations = {
+  "MMK per 1 TON": {"en":"MMK per 1 TON","my":"1 TON အတွက် MMK နှုန်း","ru":"MMK за 1 TON"},
+  "Save TON rate": {"en":"Save TON rate","my":"TON နှုန်း သိမ်းရန်","ru":"Сохранить курс TON"},
+  "TON rate saved.": {"en":"TON rate saved.","my":"TON နှုန်း သိမ်းပြီးပါပြီ။","ru":"Курс TON сохранён."},
+  "Could not load TON rate.": {"en":"Could not load TON rate.","my":"TON နှုန်း မဖွင့်နိုင်ပါ။ Panel ကို ပြန်ဖွင့်ပါ။","ru":"Не удалось загрузить курс TON."},
   "MMK balances": {"en":"MMK balances","my":"MMK လက်ကျန်များ","ru":"Баланс MMK"},
   "Telegram user ID": {"en":"Telegram user ID","my":"Telegram အသုံးပြုသူ ID","ru":"ID пользователя Telegram"},
   "Find balance": {"en":"Find balance","my":"လက်ကျန် ရှာရန်","ru":"Найти баланс"},

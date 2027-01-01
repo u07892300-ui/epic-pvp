@@ -95,6 +95,7 @@
       || value === null || value < minimum;
     confirm.disabled = busy || stale;
     if (!busy && draft && (draft.wallet_address !== destination || draft.amount_mmk !== value
+                          || draft.expected_rate_mmk_per_ton !== data?.rate_mmk_per_ton
                           || !data?.purchase_available || data.pending_purchase)) draft = null;
     confirmation.hidden = !draft;
     byId("mmk-status").textContent = notice ? t(notice)
@@ -166,9 +167,10 @@
       render();
       return;
     }
-    const key = `${value}:${destination}`;
+    const key = `${value}:${destination}:${data.rate_mmk_per_ton}`;
     if (retry?.key !== key) retry = {key, request_id: crypto.randomUUID()};
-    draft = {request_id: retry.request_id, amount_mmk: value, wallet_address: destination};
+    draft = {request_id: retry.request_id, amount_mmk: value, wallet_address: destination,
+      expected_rate_mmk_per_ton: data.rate_mmk_per_ton};
     byId("mmk-confirm-amount").textContent =
       `${value.toLocaleString()} MMK → ${ton(BigInt(value) * 1000000000n / BigInt(data.rate_mmk_per_ton))}`;
     byId("mmk-confirm-address").textContent = destination;
@@ -202,6 +204,10 @@
       } else {
         const error = await response.json().catch(() => ({}));
         if ([401, 403].includes(response.status)) notice = "mmk_reopen";
+        else if (error.detail === "ton_rate_changed") {
+          draft = retry = null;
+          notice = "mmk_rate_changed";
+        }
         else if (error.detail === "insufficient_balance") notice = "mmk_insufficient";
         else if (response.status === 503) notice = "mmk_purchase_unavailable";
         else notice = "mmk_request_failed";

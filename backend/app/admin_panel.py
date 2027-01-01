@@ -523,6 +523,13 @@ def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
     </div>
     <div class="card" data-page="mmk" OWNER_ONLY>
       <h2>MMK balances</h2>
+      <form id="owner-mmk-rate">
+        <label class="field"><span>MMK per 1 TON</span>
+          <input class="input" name="rate_mmk_per_ton" type="number" min="10" max="1000000000" step="1" required />
+        </label>
+        <button class="btn" type="submit" disabled>Save TON rate</button>
+        <p id="owner-mmk-rate-status" role="status" aria-live="polite"></p>
+      </form>
       <form id="owner-mmk-search">
         <label class="field"><span>Telegram user ID</span>
           <input class="input" name="user_id" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20" required />
@@ -551,9 +558,9 @@ def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
     </div>
     </main>
   </div>
-  <script src="/js/admin-locales.js"></script>
+  <script src="/js/admin-locales.js?v=mmk-rate"></script>
   <script src="/js/owner-controls.js"></script>
-  <script src="/js/owner-mmk.js"></script>
+  <script src="/js/owner-mmk.js?v=mmk-rate"></script>
   <script>
     function setPage(page){
       const links = [...document.querySelectorAll('.nav a')];

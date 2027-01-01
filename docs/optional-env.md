@@ -19,12 +19,24 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 
 ## MMK လက်ကျန်နှင့် TON ဝယ်ယူခြင်း
 
-- **Owner:** Telegram မှ Owner panel → **MMK balances** ကို ဖွင့်ပါ။ Customer ၏ Telegram numeric ID ကို ရှာပြီး **Add MMK** သို့မဟုတ် **Deduct MMK**၊ ပမာဏနှင့် အကြောင်းရင်း ထည့်ပါ။ အပြောင်းအလဲကို မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။ MMK ကို ဘဏ်မှ အလိုအလျောက် လက်ခံပေးခြင်း မပါပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8e01d55280bd040531317d26bc5a9f35f79b1edb0cae25f623ee11fcffeb0172 -->
+
+- **Owner:** Owner panel → **MMK balances** မှာ **MMK per 1 TON** ကို ပြင်ပြီး **Save TON rate** နှိပ်ပါ။ မပြောင်းခင် default က 4,300 MMK ဖြစ်ပါတယ်။ Customer အတွက် အနည်းဆုံးဝယ်ယူမှုက လက်ရှိနှုန်း၏ 0.1 TON ဖြစ်ပြီး ကျပ်ပြည့်သို့ အပေါ်ဘက်ယူပါတယ်။ Telegram numeric ID နဲ့ customer ရှာပြီး MMK ထည့်၊ နှုတ်နိုင်ပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:78288ad6a2b218a0f4ba8578b3c06c27bc3c0596f4dfa720d692c758634bb7d8 -->
 
-- **Customer:** Profile → **MMK balance → Buy TON** မှာ သုံးမယ့် MMK ကို ရိုက်လိုက်တာနဲ့ ရမယ့် TON ကို အောက်မှာ ပြပါတယ်။ **4,300 MMK = 1 TON** ဖြစ်ပြီး **430 MMK (0.1 TON)** ကနေ စဝယ်နိုင်ပါတယ်။ ပမာဏနဲ့ လက်ခံမယ့် mainnet wallet ကို အတည်ပြုမှ MMK နှုတ်ပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cc8afb9eff4dec52777ac36d7191c89e905f94af0a1e49e3a152b9bb80a4d8ff -->
+
+- **Customer:** Profile → **MMK balance → Buy TON** မှာ လက်ရှိ TON ဈေးနဲ့ ရမည့် TON ပမာဏကို ပြပါတယ်။ အော်ဒါမတင်မီ ဈေးပြောင်းသွားလျှင် ဈေးအသစ်ကို စစ်ပြီး ပြန်အတည်ပြုရပါမယ်။ MMK ပမာဏနဲ့ လက်ခံမယ့် mainnet wallet ကို အတည်ပြုမှ လက်ကျန် နှုတ်ပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->

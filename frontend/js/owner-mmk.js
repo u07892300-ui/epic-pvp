@@ -3,6 +3,9 @@
   const search = byId("owner-mmk-search");
   if (!search || search.closest(".card").hidden) return;
   const adjust = byId("owner-mmk-adjust");
+  const rateForm = byId("owner-mmk-rate");
+  const rateInput = rateForm.elements.namedItem("rate_mmk_per_ton");
+  const rateStatus = byId("owner-mmk-rate-status");
   const details = byId("owner-mmk-details");
   const table = byId("owner-mmk-entries");
   const userInput = search.elements.namedItem("user_id");
@@ -33,6 +36,27 @@
     );
     return data;
   }
+
+  request("/admin/mmk-rate").then(data => {
+    rateInput.value = data.rate_mmk_per_ton;
+    rateForm.querySelector("button").disabled = false;
+  }).catch(() => { rateStatus.textContent = adminText("Could not load TON rate."); });
+  rateForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const value = Number(rateInput.value);
+    if (!Number.isSafeInteger(value) || value < 10 || value > 1000000000) return;
+    const submit = rateForm.querySelector("button");
+    submit.disabled = true;
+    try {
+      const result = await request("/admin/mmk-rate", {rate_mmk_per_ton: value});
+      rateInput.value = result.rate_mmk_per_ton;
+      rateStatus.textContent = adminText("TON rate saved.");
+    } catch (error) {
+      rateStatus.textContent = adminText(error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
 
   function show(data) {
     byId("owner-mmk-balance").textContent = `${data.balance_mmk.toLocaleString()} MMK · ${selected}`;

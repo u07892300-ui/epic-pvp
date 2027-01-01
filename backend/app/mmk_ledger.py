@@ -24,8 +24,16 @@ class InsufficientBalance(LedgerConflict):
     pass
 
 
-def purchase_nano(amount_mmk: int) -> int:
-    return amount_mmk * NANOTON // MMK_PER_TON
+class RateChanged(LedgerConflict):
+    pass
+
+
+class PurchaseTooSmall(LedgerConflict):
+    pass
+
+
+def purchase_nano(amount_mmk: int, rate: int = MMK_PER_TON) -> int:
+    return amount_mmk * NANOTON // rate
 
 
 class MmkLedger:
@@ -58,9 +66,29 @@ class MmkLedger:
             # Another request created this zero-balance account.
             pass
 
-    def _post(self, entry, *, purchase=False):
+    def _init_rate(self):
+        try:
+            self.db.mmk_config.update_one(
+                {"_id": "ton_rate"}, {"$setOnInsert": {"rate": MMK_PER_TON}}, upsert=True,
+            )
+        except DuplicateKeyError:
+            pass
+
+    def get_rate(self):
+        row = self.db.mmk_config.find_one({"_id": "ton_rate"})
+        return row["rate"] if row else MMK_PER_TON
+
+    def set_rate(self, rate, actor):
+        self.db.mmk_config.update_one(
+            {"_id": "ton_rate"}, {"$set": {"rate": rate, "updated_by": actor, "updated_at": now_msk()}},
+            upsert=True,
+        )
+
+    def _post(self, entry, *, purchase=False, expected_rate=None):
         user_id, delta = entry["user_id"], entry["delta_mmk"]
         self._init_account(user_id)
+        if purchase:
+            self._init_rate()
         transfer_ref = str(uuid4()) if purchase else None
 
         def post(session):
@@ -68,7 +96,23 @@ class MmkLedger:
             if prior:
                 if any(prior.get(k) != v for k, v in entry.items() if k not in ("status", "sender")):
                     raise LedgerConflict("Request ID already used for different details")
+                if purchase and expected_rate is not None and (
+                    prior.get("rate_mmk_per_ton", expected_rate) != expected_rate
+                    or prior.get("amount_nano") != str(purchase_nano(-entry["delta_mmk"], expected_rate))
+                ):
+                    raise LedgerConflict("Request ID already used for different details")
                 return prior
+            if purchase:
+                if expected_rate is None:
+                    raise RateChanged("Confirm the current TON rate")
+                # This write serializes rate changes and purchases within MongoDB transactions.
+                matched = self.db.mmk_config.update_one(
+                    {"_id": "ton_rate", "rate": expected_rate}, {"$inc": {"purchase_count": 1}}, session=session,
+                )
+                if not matched.matched_count:
+                    raise RateChanged("TON rate changed")
+                if -delta < (expected_rate + 9) // 10:
+                    raise PurchaseTooSmall("TON purchases must be at least 0.1 TON")
             current = self.db.mmk_accounts.find_one({"_id": user_id}, session=session)
             reserved = current.get("pending_purchase_mmk", 0)
             conditions = {"_id": user_id, "balance": {"$gte": max(0, -delta), "$lte": MAX_MMK - reserved - max(0, delta)}}
@@ -87,6 +131,8 @@ class MmkLedger:
             row = {**entry, "created_at": now_msk(), "balance_after_mmk": account["balance"]}
             if transfer_ref:
                 row["transfer_ref"] = transfer_ref
+                row["rate_mmk_per_ton"] = expected_rate
+                row["amount_nano"] = str(purchase_nano(-delta, expected_rate))
             self.db.mmk_entries.insert_one(row, session=session)
             return row
 
@@ -96,12 +142,10 @@ class MmkLedger:
         return self._post({"_id": f"adjust:{user_id}:{request_id}", "user_id": user_id,
                            "kind": "adjustment", "delta_mmk": delta, "reason": reason, "actor": actor})
 
-    def purchase(self, user_id, amount, destination, sender, request_id):
-        if amount < MIN_PURCHASE_MMK:
-            raise LedgerConflict("TON purchases must be at least 0.1 TON")
+    def purchase(self, user_id, amount, destination, sender, request_id, expected_rate=MMK_PER_TON):
         return self._post({"_id": f"ton:{user_id}:{request_id}", "user_id": user_id, "kind": "purchase",
                            "delta_mmk": -amount, "destination": destination, "sender": sender,
-                           "amount_nano": str(purchase_nano(amount)), "status": "queued"}, purchase=True)
+                           "status": "queued"}, purchase=True, expected_rate=expected_rate)
 
     def start_transfer(self, purchase_id):
         now = now_msk()

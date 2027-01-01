@@ -7,7 +7,7 @@ from pydantic import UUID4, BaseModel, ConfigDict, Field, StringConstraints
 
 from .. import admin_auth, config
 from ..database import SessionLocal
-from ..mmk_ledger import MAX_MMK, MIN_PURCHASE_MMK, MMK_PER_TON, InsufficientBalance, LedgerConflict, MmkLedger
+from ..mmk_ledger import MAX_MMK, InsufficientBalance, LedgerConflict, MmkLedger, PurchaseTooSmall, RateChanged
 from ..mmk_payout import FundingWalletUnavailable, funding_address
 from ..store_controls import read_store_controls
 from ..telegram_initdata import verified_mini_app_user_id
@@ -21,7 +21,8 @@ TelegramId = Annotated[str, Path(pattern=r"^[1-9][0-9]{0,19}$")]
 class Purchase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_id: UUID4
-    amount_mmk: Annotated[int, Field(strict=True, ge=MIN_PURCHASE_MMK, le=MAX_MMK)]
+    amount_mmk: MmkAmount
+    expected_rate_mmk_per_ton: Annotated[int, Field(strict=True, ge=10, le=MAX_MMK)] | None = None
     wallet_address: str = Field(max_length=67)
 
 
@@ -31,6 +32,11 @@ class Adjustment(BaseModel):
     operation: Literal["credit", "debit"]
     amount_mmk: MmkAmount
     reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+
+
+class TonRate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rate_mmk_per_ton: Annotated[int, Field(strict=True, ge=10, le=MAX_MMK)]
 
 
 def _buyer(request):
@@ -47,7 +53,7 @@ def _enabled(session):
 
 def _entry(row, *, owner=False):
     keys = ("kind", "delta_mmk", "balance_after_mmk", "created_at", "status", "amount_nano",
-            "destination", "waiting_funds", "tx_hash", "transfer_ref", "refund_reason")
+            "destination", "waiting_funds", "tx_hash", "transfer_ref", "refund_reason", "rate_mmk_per_ton")
     if owner:
         keys += ("reason", "actor", "sender")
     return {"id": row["_id"], **{key: row[key] for key in keys if key in row}}
@@ -55,8 +61,9 @@ def _entry(row, *, owner=False):
 
 def _view(ledger, user_id, *, owner=False):
     account, entries = ledger.overview(user_id)
+    rate = ledger.get_rate()
     return {"balance_mmk": account.get("balance", 0), "pending_purchase": account.get("pending_purchase"),
-            "rate_mmk_per_ton": MMK_PER_TON, "min_purchase_mmk": MIN_PURCHASE_MMK,
+            "rate_mmk_per_ton": rate, "min_purchase_mmk": (rate + 9) // 10,
             "entries": [_entry(row, owner=owner) for row in entries]}
 
 
@@ -65,6 +72,10 @@ def _no_store(body):
 
 
 def _conflict(exc):
+    if isinstance(exc, RateChanged):
+        return HTTPException(409, "ton_rate_changed")
+    if isinstance(exc, PurchaseTooSmall):
+        return HTTPException(422, "ton_amount_too_small")
     if isinstance(exc, InsufficientBalance):
         return HTTPException(409, "insufficient_balance")
     return HTTPException(409, "ledger_conflict")
@@ -109,10 +120,26 @@ def buy_ton(request: Request, purchase: Purchase):
             raise HTTPException(422, "invalid_wallet")
         ledger = MmkLedger(session.database)
         try:
-            entry = ledger.purchase(user_id, purchase.amount_mmk, destination, sender, str(purchase.request_id))
+            entry = ledger.purchase(user_id, purchase.amount_mmk, destination, sender, str(purchase.request_id),
+                                    expected_rate=purchase.expected_rate_mmk_per_ton)
         except LedgerConflict as exc:
             raise _conflict(exc) from exc
         return _no_store(_entry(entry))
+
+
+@router.get("/admin/mmk-rate")
+def owner_get_ton_rate(request: Request):
+    admin_auth.require_owner(request)
+    with SessionLocal() as session:
+        return _no_store({"rate_mmk_per_ton": MmkLedger(session.database).get_rate()})
+
+
+@router.post("/admin/mmk-rate")
+def owner_set_ton_rate(request: Request, rate: TonRate):
+    admin_auth.require_owner(request)
+    with SessionLocal() as session:
+        MmkLedger(session.database).set_rate(rate.rate_mmk_per_ton, config.TG_OWNER_ID)
+    return _no_store({"rate_mmk_per_ton": rate.rate_mmk_per_ton})
 
 
 @router.get("/admin/mmk/{user_id}")

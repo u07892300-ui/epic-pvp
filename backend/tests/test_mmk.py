@@ -2,6 +2,7 @@ import asyncio
 import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -11,7 +12,7 @@ from app import admin_auth, config, main, mmk_payout
 from app.api import mmk
 from app.database import mongo_db
 from app.db_init import init_schema
-from app.mmk_ledger import InsufficientBalance, LedgerConflict, MmkLedger, purchase_nano
+from app.mmk_ledger import InsufficientBalance, LedgerConflict, MmkLedger, RateChanged, purchase_nano
 from test_owner_panel import TOKEN, signed_init_data
 
 pytestmark = pytest.mark.skipif(os.environ.get("EPIC_DISPOSABLE_DATABASE") != "1",
@@ -28,11 +29,13 @@ RECIPIENT = "0:" + "b" * 64
 def ledger():
     init_schema()
     db = mongo_db()
+    db.mmk_config.delete_one({"_id": "ton_rate"})
     try:
         yield MmkLedger(db)
     finally:
         db.mmk_entries.delete_many({"user_id": {"$in": [BUYER, OTHER]}})
         db.mmk_accounts.delete_many({"_id": {"$in": [BUYER, OTHER]}})
+        db.mmk_config.delete_one({"_id": "ton_rate"})
 
 
 def test_mmk_exact_rate_and_concurrent_duplicate_debits(ledger):
@@ -77,7 +80,8 @@ def test_mmk_requires_signed_buyer_and_verified_owner(ledger, monkeypatch):
     assert owner.post(f"/admin/mmk/{BUYER}/adjust", json=adjustment).json()["balance_mmk"] == 4300
     assert client.get("/api/mmk", headers=headers).json()["balance_mmk"] == 4300
     assert client.get("/api/mmk", headers={"X-Telegram-Init-Data": signed_init_data(int(OTHER))}).json()["balance_mmk"] == 0
-    purchase = {"amount_mmk": 4300, "wallet_address": RECIPIENT, "request_id": str(uuid4())}
+    purchase = {"amount_mmk": 4300, "wallet_address": RECIPIENT, "request_id": str(uuid4()),
+                "expected_rate_mmk_per_ton": 4300}
     assert client.post("/api/mmk/purchases", headers=headers,
                        json={**purchase, "amount_mmk": 429}).status_code == 422
     assert client.post("/api/mmk/purchases", headers=headers, json={**purchase, "user_id": OTHER}).status_code == 422
@@ -95,6 +99,75 @@ def test_mmk_requires_signed_buyer_and_verified_owner(ledger, monkeypatch):
     minimum = client.post("/api/mmk/purchases", headers=headers,
                           json={**purchase, "amount_mmk": 430, "request_id": str(uuid4())})
     assert minimum.status_code == 200 and minimum.json()["amount_nano"] == "100000000"
+
+
+def test_owner_rate_changes_protect_quotes_and_existing_purchases(ledger, monkeypatch):
+    monkeypatch.setattr(config, "BOT_TOKEN", TOKEN)
+    monkeypatch.setattr(config, "TG_OWNER_ID", OWNER)
+    monkeypatch.setattr(mmk, "funding_address", lambda: SENDER)
+    client = TestClient(main.app)
+    owner = TestClient(main.app)
+    owner.cookies.set(admin_auth.COOKIE_NAME, admin_auth.set_session(owner=True))
+    admin = TestClient(main.app)
+    admin.cookies.set(admin_auth.COOKIE_NAME, admin_auth.set_session())
+    headers = {"X-Telegram-Init-Data": signed_init_data(int(BUYER))}
+    ledger.adjust(BUYER, 10000, "Recorded payment", OWNER, str(uuid4()))
+    assert owner.get("/admin/mmk-rate").json()["rate_mmk_per_ton"] == 4300
+    assert admin.post("/admin/mmk-rate", json={"rate_mmk_per_ton": 5000}).status_code == 403
+    assert owner.post("/admin/mmk-rate", json={"rate_mmk_per_ton": 0}).status_code == 422
+    assert owner.post("/admin/mmk-rate", json={"rate_mmk_per_ton": 5000}).status_code == 200
+    view = client.get("/api/mmk", headers=headers).json()
+    assert (view["rate_mmk_per_ton"], view["min_purchase_mmk"]) == (5000, 500)
+    purchase = {"amount_mmk": 5000, "wallet_address": RECIPIENT, "request_id": str(uuid4())}
+    stale = client.post("/api/mmk/purchases", headers=headers,
+                        json={**purchase, "expected_rate_mmk_per_ton": 4300})
+    assert stale.status_code == 409 and stale.json()["detail"] == "ton_rate_changed"
+    assert client.post("/api/mmk/purchases", headers=headers, json=purchase).status_code == 409
+    assert ledger.overview(BUYER)[0]["balance"] == 10000
+    payload = {**purchase, "expected_rate_mmk_per_ton": 5000}
+    accepted = client.post("/api/mmk/purchases", headers=headers, json=payload)
+    assert accepted.status_code == 200
+    assert accepted.json()["amount_nano"] == "1000000000"
+    assert accepted.json()["rate_mmk_per_ton"] == 5000
+    assert owner.post("/admin/mmk-rate", json={"rate_mmk_per_ton": 6001}).status_code == 200
+    replay = client.post("/api/mmk/purchases", headers=headers, json=payload)
+    assert replay.status_code == 200 and replay.json()["amount_nano"] == "1000000000"
+    # Existing requests from older clients can be retried without another debit.
+    ledger.db.mmk_entries.update_one({"_id": accepted.json()["id"]}, {"$unset": {"rate_mmk_per_ton": ""}})
+    legacy_replay = client.post("/api/mmk/purchases", headers=headers, json=purchase)
+    assert legacy_replay.status_code == 200 and legacy_replay.json()["id"] == accepted.json()["id"]
+    assert ledger.overview(BUYER)[0]["balance"] == 5000
+    assert client.get("/api/mmk", headers=headers).json()["min_purchase_mmk"] == 601
+
+
+def test_rate_update_racing_purchase_never_charges_at_a_different_rate(ledger):
+    ledger.adjust(BUYER, 10000, "Recorded payment", OWNER, str(uuid4()))
+    ledger.set_rate(5000, OWNER)
+    barrier = Barrier(2)
+
+    def buy():
+        barrier.wait()
+        try:
+            return ledger.purchase(BUYER, 5000, RECIPIENT, SENDER, str(uuid4()), expected_rate=5000)
+        except RateChanged:
+            return None
+
+    def update():
+        barrier.wait()
+        ledger.set_rate(6000, OWNER)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        purchase = workers.submit(buy)
+        change = workers.submit(update)
+        row = purchase.result()
+        change.result()
+    assert ledger.get_rate() == 6000
+    balance, _ = ledger.overview(BUYER)
+    if row:
+        assert row["rate_mmk_per_ton"] == 5000 and row["amount_nano"] == "1000000000"
+        assert balance["balance"] == 5000
+    else:
+        assert balance["balance"] == 10000
 
 
 def test_only_verified_owner_sees_why_ton_checkout_is_disabled(ledger, monkeypatch):
