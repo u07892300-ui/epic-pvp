@@ -427,8 +427,8 @@ def build_admin_dispatcher(admin_chat_ids: set[str]):
         db = SessionLocal()
         try:
             order = db.query(Order).filter(Order.order_id == order_id).first()
-            if not order:
-                logger.warning("[BOT] Order not found for payload %s", order_id)
+            if not order or order.payment_provider != "tg_stars":
+                logger.warning("[BOT] Telegram invoice order not found for payload %s", order_id)
                 return
             if order.status == "paid":
                 return

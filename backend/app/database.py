@@ -316,12 +316,15 @@ class SessionLocal:
 
         self.operations.append(claim)
 
-    def claim_delivery(self, order, prefix):
+    def claim_delivery(self, order, prefix, *, wallet_prepare_at=None):
         progress, status, attempts = (f"{prefix}_{name}" for name in ("in_progress", "status", "attempts"))
+        set_fields = {progress: True, attempts: {"$add": [{"$ifNull": [f"${attempts}", 0]}, 1]}}
+        if wallet_prepare_at is not None:
+            set_fields.update(fragment_status="preparing", fragment_payment_started_at=wallet_prepare_at)
         row = self.database.orders.find_one_and_update(
             {"_id": order.order_id, "status": "paid", progress: {"$in": [False, None]},
-             status: {"$ne": "success"}},
-            [{"$set": {progress: True, attempts: {"$add": [{"$ifNull": [f"${attempts}", 0]}, 1]}}}],
+             status: {"$nin": ["success", "preparing", "submitted", "review"]}},
+            [{"$set": set_fields}],
             return_document=ReturnDocument.AFTER,
         )
         if row is None:

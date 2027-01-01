@@ -89,6 +89,7 @@ class PlategaOrderCreate(OrderCreateBase):
 
 class TonConnectOrderCreate(OrderCreateBase):
     promo_code: str | None = None
+    wallet_address: str | None = Field(default=None, max_length=67)
 
 
 class AdminOtpVerify(BaseModel):

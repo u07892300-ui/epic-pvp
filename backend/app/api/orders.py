@@ -1,3 +1,4 @@
+import re
 import secrets
 
 import httpx
@@ -7,6 +8,8 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from ..schemas import CryptoOrderCreate, PlategaOrderCreate, RobokassaOrderCreate, TonConnectOrderCreate, StarsInvoiceOrderCreate
 from ..store_controls import require_checkout
 from ..fragment_prices import get_quotes, QuoteUnavailable
+from ..fragment import validate_fragment_funding_wallet
+from ..ton_checkout import mainnet_address, order_transfer, wallet_destination
 from ..telegram_stars import create_stars_invoice_link
 
 
@@ -273,7 +276,24 @@ def build_orders_router(ctx) -> APIRouter:
         try:
             require_checkout(db, order.product_type, "ton_enabled")
             stars_nano = None
+            sender = receiving = None
+            init_data = request.headers.get("x-telegram-init-data")
             if order.product_type == "stars":
+                if not init_data or not _verify_telegram_init_data(init_data) or _extract_user_id(init_data) != order.user_id:
+                    raise HTTPException(status_code=403, detail="Open checkout as the Telegram buyer")
+                if not re.fullmatch(r"@[A-Za-z0-9_]{4,32}", order.recipient):
+                    raise HTTPException(status_code=422, detail="Set a Telegram username for Stars delivery")
+                try:
+                    sender = mainnet_address(order.wallet_address)
+                except ValueError as exc:
+                    raise HTTPException(status_code=422, detail="Connect a mainnet TON wallet first") from exc
+                try:
+                    receiving = mainnet_address(TONCONNECT_WALLET_ADDRESS)
+                    validate_fragment_funding_wallet(receiving)
+                except (RuntimeError, ValueError) as exc:
+                    raise HTTPException(status_code=503, detail="Owner Stars wallet is unavailable") from exc
+                if sender == receiving:
+                    raise HTTPException(status_code=422, detail="Use a different wallet from the shop wallet")
                 amount_rub, stars_nano, quoted_percent = await _star_price(order, db)
                 original_stars_rub = amount_rub
             elif order.product_type == "premium":
@@ -301,9 +321,9 @@ def build_orders_router(ctx) -> APIRouter:
             order.amount_rub = _round_money(amount_rub) or amount_rub
 
             amount_nano = stars_nano if stars_nano is not None else _to_nano(await convert_rub_to_crypto(order.amount_rub, "TON"))
-            amount_nano += secrets.randbelow(10000) + 1
+            if stars_nano is None:
+                amount_nano += secrets.randbelow(10000) + 1
 
-            init_data = request.headers.get("x-telegram-init-data")
             user_username = _touch_user_from_initdata(db, order.user_id, init_data)
             db_order = _create_order(
                 db,
@@ -329,16 +349,19 @@ def build_orders_router(ctx) -> APIRouter:
                 ).update({"order_id": db_order.order_id})
                 db.commit()
 
+            db_order.ton_sender_address = sender
+            db_order.ton_receiving_address = receiving
             db_order.payment_amount = amount_nano / 1_000_000_000
             db_order.payment_amount_nano = str(amount_nano)
             db.commit()
 
             return {
                 "order_id": db_order.order_id,
-                "address": TONCONNECT_WALLET_ADDRESS,
+                "address": wallet_destination(receiving) if receiving else TONCONNECT_WALLET_ADDRESS,
                 "amount_ton": db_order.payment_amount,
                 "amount_nano": db_order.payment_amount_nano,
-                "payload": db_order.order_id,
+                "payload": order_transfer(db_order.order_id)[0] if receiving else db_order.order_id,
+                "valid_until": int(db_order.expires_at.timestamp()),
             }
         finally:
             db.close()
@@ -491,18 +514,19 @@ def build_orders_router(ctx) -> APIRouter:
             db.close()
 
     @router.get("/orders/last")
-    async def last_order_status(user_id: str = Query(...)):
+    async def last_order_status(request: Request, user_id: str = Query(...)):
         db = SessionLocal()
         try:
             order = db.query(Order).filter(Order.user_id == user_id).order_by(Order.timestamp.desc()).first()
 
-            if not order:
+            if not order or (order.ton_sender_address and not _is_ton_buyer(order, request)):
                 return {"status": "none"}
 
             await _sync_crypto_order_status(order, db)
             await _sync_platega_order_status(order, db)
-            await _sync_tonconnect_order_status(order, db)
-            await _sync_tonconnect_order_status(order, db)
+            if not order.ton_sender_address:
+                await _sync_tonconnect_order_status(order, db)
+                _check_order_expired(order, db)
             result = {
                 "order_id": order.order_id,
                 "status": order.status,
@@ -516,6 +540,8 @@ def build_orders_router(ctx) -> APIRouter:
                 "gift_with_signature": order.gift_with_signature,
                 "gift_status": order.gift_status,
                 "premium_status": order.premium_status,
+                "fragment_status": order.fragment_status,
+                "wallet_checkout": bool(order.ton_sender_address),
                 "bonus_stars_applied": order.bonus_stars_applied,
                 "amount_rub": _round_money(order.amount_rub),
                 "show_success_page": False,
@@ -527,6 +553,11 @@ def build_orders_router(ctx) -> APIRouter:
                     result["show_success_page"] = False
                 elif order.product_type == "premium" and (order.premium_status or "").lower() != "success":
                     result["show_success_page"] = False
+                elif order.product_type == "stars" and (order.fragment_status or "").lower() != "success":
+                    result["show_success_page"] = False
+                elif order.ton_sender_address:
+                    # Wallet checkout presents its own persisted progress and completion status.
+                    result["show_success_page"] = False
                 else:
                     result["show_success_page"] = True
                     order.success_page_shown = 1
@@ -537,22 +568,24 @@ def build_orders_router(ctx) -> APIRouter:
                 order.failure_page_shown = 1
                 db.commit()
 
-            _check_order_expired(order, db)
             return result
         finally:
             db.close()
 
     @router.get("/orders/history")
-    async def order_history(user_id: str = Query(...), limit: int = 10):
+    async def order_history(request: Request, user_id: str = Query(...), limit: int = 10):
         db = SessionLocal()
         try:
             orders = db.query(Order).filter(Order.user_id == user_id).order_by(Order.timestamp.desc()).limit(limit).all()
 
             for order in orders:
+                if order.ton_sender_address and not _is_ton_buyer(order, request):
+                    continue
                 await _sync_crypto_order_status(order, db)
                 await _sync_platega_order_status(order, db)
-                await _sync_tonconnect_order_status(order, db)
-                _check_order_expired(order, db)
+                if not order.ton_sender_address:
+                    await _sync_tonconnect_order_status(order, db)
+                    _check_order_expired(order, db)
 
             orders = db.query(Order).filter(Order.user_id == user_id).order_by(Order.timestamp.desc()).limit(limit).all()
 
@@ -571,29 +604,38 @@ def build_orders_router(ctx) -> APIRouter:
                         "gift_with_signature": o.gift_with_signature,
                         "gift_status": o.gift_status,
                         "premium_status": o.premium_status,
+                        "fragment_status": o.fragment_status,
                         "amount_rub": _round_money(o.amount_rub),
                         "currency": o.currency,
                         "status": o.status,
                         "bonus_stars_applied": o.bonus_stars_applied,
                         "timestamp": o.timestamp.astimezone(MSK).isoformat(),
                     }
-                    for o in orders
+                    for o in orders if not o.ton_sender_address or _is_ton_buyer(o, request)
                 ]
             }
         finally:
             db.close()
 
+    def _is_ton_buyer(order, request):
+        init_data = request.headers.get("x-telegram-init-data")
+        return bool(init_data and _verify_telegram_init_data(init_data) and _extract_user_id(init_data) == order.user_id)
+
     @router.get("/orders/{order_id}")
-    async def order_status(order_id: str):
+    async def order_status(order_id: str, request: Request):
         db = SessionLocal()
         try:
             order = db.query(Order).filter(Order.order_id == order_id).first()
             if not order:
                 return {"error": "Order not found"}
+            if order.ton_sender_address and not _is_ton_buyer(order, request):
+                raise HTTPException(status_code=404, detail="Order not found")
 
             await _sync_crypto_order_status(order, db)
             await _sync_platega_order_status(order, db)
-            _check_order_expired(order, db)
+            if not order.ton_sender_address:
+                await _sync_tonconnect_order_status(order, db)
+                _check_order_expired(order, db)
             return {
                 "order_id": order.order_id,
                 "status": order.status,
@@ -607,6 +649,8 @@ def build_orders_router(ctx) -> APIRouter:
                 "gift_with_signature": order.gift_with_signature,
                 "gift_status": order.gift_status,
                 "premium_status": order.premium_status,
+                "fragment_status": order.fragment_status,
+                "wallet_checkout": bool(order.ton_sender_address),
                 "bonus_stars_applied": order.bonus_stars_applied,
             }
         finally:

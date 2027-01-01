@@ -9,7 +9,17 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
       .fee-label { font-size: 12px; color: var(--muted); margin-top: -2px; margin-bottom: 6px; }
-    #profile-wallet [hidden] { display: none; }
+    #profile-wallet [hidden], #ton-order-page [hidden], #pay-ton-status[hidden] { display: none; }
+    .ton-card { background: linear-gradient(145deg, #152739, #121822 65%); border-color: #315371; padding: 20px; }
+    .ton-card-title { display: flex; gap: 10px; align-items: center; color: #f0f7ff; font-weight: 800; font-size: 18px; }
+    .ton-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: #183e5a; color: #b4e4ff; }
+    .ton-card p { margin: 10px 0; color: #bacada; line-height: 1.5; }
+    .ton-address { display: block; padding: 9px 12px; background: #101925; border-radius: 10px; overflow-wrap: anywhere; color: #d1e9ff; font-size: 12px; }
+    .ton-steps { list-style: decimal inside; padding: 0; margin: 18px 0; display: grid; gap: 7px; }
+    .ton-steps li { padding: 9px 12px; border-radius: 10px; background: #111d2a; color: #bacada; }
+    .ton-steps li[aria-current="step"] { background: #1b4765; color: #fff; font-weight: 700; }
+    .ton-steps li[data-done] { color: #b0ebd2; }
+    .ton-payment-status { color: #b4e4ff; font-size: 13px; margin: 0 0 9px; min-height: 1em; }
     :root{
       --bg-1: #0e0f12;
       --bg-2: #131518;
@@ -616,12 +626,15 @@
           </div>
         </div>
 
-    <div class="card" id="profile-wallet">
-      <div style="font-weight:800;margin-bottom:8px" data-i18n="wallet_title">TON Wallet</div>
-      <div id="wallet-status" class="label" role="status" aria-live="polite"></div>
-      <div id="wallet-address" class="value" style="overflow-wrap:anywhere;margin-top:8px" hidden></div>
+    <div class="card ton-card" id="profile-wallet">
+      <div class="ton-card-title"><span class="ton-mark" aria-hidden="true">◇</span><span data-i18n="wallet_title">TON Wallet</span></div>
+      <p data-i18n="wallet_purchase_hint">Connect your wallet to approve Stars payments yourself.</p>
+      <div id="wallet-status" class="ton-payment-status" role="status" aria-live="polite"></div>
+      <code id="wallet-address" class="ton-address" hidden></code>
       <button id="wallet-connect" class="btn" style="margin-top:10px" data-i18n="wallet_connect">Connect wallet</button>
       <button id="wallet-disconnect" class="btn secondary" style="margin-top:10px" data-i18n="wallet_disconnect" hidden>Disconnect wallet</button>
+      <button id="wallet-checkout-back" class="btn secondary" style="margin-top:10px" data-i18n="wallet_back_to_checkout" hidden>Return to checkout</button>
+      <button id="wallet-track-order" class="btn secondary" style="margin-top:10px" data-i18n="wallet_track_order" hidden>Track TON order</button>
     </div>
 
     <div class="card" id="owner-panel-card" hidden>
@@ -836,7 +849,6 @@
             <div id="payment-amount" style="font-size:15px;color:var(--muted);margin-bottom:22px">
               —
             </div>
-            <p class="label" data-i18n="ton_identification_note">TON payments include a small identifying amount shown in your wallet.</p>
             <div id="bonus-info" style="display:none;margin-bottom:10px;font-size:12px;color:var(--muted);"></div>
 
             <div class="actions">
@@ -851,6 +863,7 @@
                 TON Wallet
               </button>
               <div class="fee-label" id="fee-ton" data-i18n="fee_0">Комиссия 0%</div>
+              <p id="pay-ton-status" class="ton-payment-status" role="status" hidden></p>
 
               <button class="btn secondary" id="pay-cryptobot"
                       style="border-color:#3aa3ff;color:#3aa3ff" data-i18n="crypto_bot">
@@ -890,6 +903,20 @@
             Открыть в Telegram
           </a>
         </div>
+      </div>
+    </section>
+
+    <section id="ton-order-page" class="page">
+      <div class="card ton-card">
+        <div class="ton-card-title"><span class="ton-mark" aria-hidden="true">◇</span><span data-i18n="wallet_track_order">Track TON order</span></div>
+        <p id="ton-order-status" role="status" aria-live="polite"></p>
+        <ol class="ton-steps" id="ton-order-steps">
+          <li data-i18n="ton_step_transfer">Transfer to the shop wallet</li>
+          <li data-i18n="ton_step_confirm">Verify the TON payment</li>
+          <li data-i18n="ton_step_fragment">Send the Stars purchase to Fragment</li>
+        </ol>
+        <code id="ton-order-reference" class="ton-address"></code>
+        <button id="ton-order-shop" class="btn secondary" style="margin-top:12px" data-i18n="back_to_shop">Back to shop</button>
       </div>
     </section>
 
@@ -952,6 +979,7 @@
 <script src="/js/locales.js"></script>
 <script defer src="/js/owner-panel.js"></script>
 <script defer src="/js/profile-wallet.js"></script>
+<script defer src="/js/ton-order.js"></script>
 <script src="/mini-app-config.js"></script>
 <script>
 
@@ -1635,40 +1663,58 @@ document.getElementById("pay-ton").onclick = async () => {
     alert(msg);
     return;
   }
+  const purchase = currentPurchase;
+  const stars = purchase.product_type === "stars";
   const ui = getTonConnectUI();
   if (!ui) {
     alert(t("ton_unavailable"));
     return;
   }
+  if (stars) {
+    if (window.resumeTonOrder?.()) return;
+    if (!ui.connected || !ui.wallet?.account?.address) {
+      document.getElementById("wallet-checkout-back").hidden = false;
+      switchPage("profile");
+      return;
+    }
+    if (ui.wallet.account.chain !== "-239") {
+      alert(t("wallet_mainnet_required"));
+      return;
+    }
+  }
+  const sender = stars ? ui.wallet.account.address : null;
+  const button = document.getElementById("pay-ton");
+  button.disabled = true;
 
   try {
     trackEvent("select_ton");
     const userId = getNumericUserId();
     if (!userId) return;
-    const amountValue = parseFloat(String(currentPurchase.price).replace(/[^0-9.]/g, ""));
+    const amountValue = parseFloat(String(purchase.price).replace(/[^0-9.]/g, ""));
     const response = await fetch("/orders/tonconnect", {
       method: "POST",
       headers: {"Content-Type": "application/json", ...getAuthHeaders()},
       body: JSON.stringify({
         user_id: userId,
-        recipient: currentPurchase.recipient || "self",
-        product_type: currentPurchase.product_type,
-        quantity: currentPurchase.quantity || null,
-        months: currentPurchase.months || null,
-        amount: currentPurchase.amount || null,
-        gift_id: currentPurchase.gift_id || null,
-        gift_hide_name: currentPurchase.gift_hide_name ?? null,
-        gift_with_signature: currentPurchase.gift_with_signature ?? null,
-        gift_signature: currentPurchase.gift_signature ?? null,
-        amount_rub: currentPurchase.product_type === "stars" ? 0 : amountValue,
-        expected_price_nano: currentPurchase.product_type === "stars" ? currentPurchase.expected_price_nano : null,
+        recipient: purchase.recipient || "self",
+        product_type: purchase.product_type,
+        quantity: purchase.quantity || null,
+        months: purchase.months || null,
+        amount: purchase.amount || null,
+        gift_id: purchase.gift_id || null,
+        gift_hide_name: purchase.gift_hide_name ?? null,
+        gift_with_signature: purchase.gift_with_signature ?? null,
+        gift_signature: purchase.gift_signature ?? null,
+        amount_rub: stars ? 0 : amountValue,
+        expected_price_nano: stars ? purchase.expected_price_nano : null,
+        wallet_address: sender,
         promo_code: promoCode || null
       })
     });
 
     if (!response.ok) {
       if (response.status === 409) {
-        await loadStarQuotes(currentPurchase.quantity);
+        await loadStarQuotes(purchase.quantity);
         alert(t("stars_price_changed"));
         return;
       }
@@ -1683,6 +1729,10 @@ document.getElementById("pay-ton").onclick = async () => {
     }
 
     const data = await response.json();
+    if (stars) {
+      await window.payWalletStarOrder(ui, data, sender, userId);
+      return;
+    }
     if (!ui.connected) {
       await ui.connectWallet();
     }
@@ -1718,6 +1768,8 @@ document.getElementById("pay-ton").onclick = async () => {
   } catch (err) {
     console.error("Ошибка оплаты через TON:", err);
     alert(t("payment_error"));
+  } finally {
+    button.disabled = false;
   }
 };
 
@@ -1873,6 +1925,9 @@ function updatePaymentAvailability(pkg) {
     visible ||= enabled;
   }
   document.getElementById("payments-unavailable").hidden = visible;
+  const tonStatus = document.getElementById("pay-ton-status");
+  if (tonStatus) tonStatus.hidden = pkg.product_type !== "stars" || document.getElementById("pay-ton").style.display === "none";
+  window.refreshTonCheckoutWallet?.();
 }
 
 const refInfoModal = document.getElementById("ref-info-modal");
@@ -3038,6 +3093,9 @@ function isOrderFulfilled(order) {
   if (order.product_type === "premium") {
     return (order.premium_status || "").toLowerCase() === "success";
   }
+  if (order.product_type === "stars") {
+    return order.status === "paid" && order.fragment_status === "success";
+  }
   return order.status === "paid";
 }
 
@@ -3087,7 +3145,9 @@ async function initWebApp() {
       switchPage("shop");
       return;
     }
-    if (data.show_success_page) {
+    if (window.restoreTonOrder?.(data)) {
+      return;
+    } else if (data.show_success_page) {
       // Показываем страницу успешной оплаты
       openSuccessPage({ title: formatOrderProduct(data) }, data.order_id);
     } else if (data.show_failure_page) {
@@ -3150,7 +3210,9 @@ window.addEventListener("DOMContentLoaded", async () => {
       switchPage("shop");
       return;
     }
-    if (data.show_success_page) {
+    if (window.restoreTonOrder?.(data)) {
+      return;
+    } else if (data.show_success_page) {
       openSuccessPage({title: formatOrderProduct(data)}, data.order_id);
     } else if (data.show_failure_page) {
       openFailurePage({title: formatOrderProduct(data)});

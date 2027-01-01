@@ -304,9 +304,14 @@ def test_fragment_prices_drive_all_star_checkouts(db, monkeypatch):
     monkeypatch.setenv("CRYPTOBOT_TOKEN", "fixture")
     monkeypatch.setenv("PLATEGA_MERCHANT_ID", "fixture")
     monkeypatch.setenv("PLATEGA_SECRET", "fixture")
-    monkeypatch.setenv("TONCONNECT_WALLET_ADDRESS", "fixture-wallet")
-    monkeypatch.setattr(main, "TONCONNECT_WALLET_ADDRESS", "fixture-wallet")
+    owner_wallet = "0:" + "a" * 64
+    buyer_wallet = "0:" + "b" * 64
+    monkeypatch.setenv("TONCONNECT_WALLET_ADDRESS", owner_wallet)
+    monkeypatch.setattr(main, "TONCONNECT_WALLET_ADDRESS", owner_wallet)
     monkeypatch.setattr(main, "_touch_user_from_initdata", lambda *args: None)
+    monkeypatch.setattr(main, "_verify_telegram_init_data", lambda data: data in ("buyer", "other"))
+    monkeypatch.setattr(main, "_extract_user_id", lambda data: "91234567" if data == "buyer" else "12345678")
+    monkeypatch.setattr(orders, "validate_fragment_funding_wallet", lambda address: None)
 
     async def quotes(quantities):
         assert quantities == [50]
@@ -349,18 +354,27 @@ def test_fragment_prices_drive_all_star_checkouts(db, monkeypatch):
         sbp = client.post("/orders/platega", json=payload)
         assert sbp.status_code == 200 and sbp.json()["platega"]["amount"] == 115.0
         ids.append(sbp.json()["order_id"])
-        ton = client.post("/orders/tonconnect", json=payload)
+        headers = {"X-Telegram-Init-Data": "buyer"}
+        assert client.post("/orders/tonconnect", json=payload).status_code == 403
+        assert client.post("/orders/tonconnect", headers=headers, json=payload).status_code == 422
+        ton_payload = {**payload, "wallet_address": buyer_wallet, "recipient": "@fixture"}
+        ton = client.post("/orders/tonconnect", headers=headers, json=ton_payload)
         assert ton.status_code == 200
-        assert 1_150_000_001 <= int(ton.json()["amount_nano"]) <= 1_150_010_000
+        assert ton.json()["amount_nano"] == "1150000000"
         ids.append(ton.json()["order_id"])
+        from app.ton_checkout import mainnet_address, order_transfer
+        assert mainnet_address(ton.json()["address"]) == owner_wallet
+        assert ton.json()["payload"] == order_transfer(ids[-1])[0]
+        assert client.get(f"/orders/{ids[-1]}", headers={"X-Telegram-Init-Data": "other"}).status_code == 404
+        assert client.get(f"/orders/{ids[-1]}", headers=headers).json()["wallet_checkout"]
 
         db.add(PromoCode(code=code, percent=10, max_uses=1, uses=0, active=True))
         db.commit()
         assert reserve_promo(code, user, db)
-        discounted = client.post("/orders/tonconnect", json={**payload, "promo_code": code,
+        discounted = client.post("/orders/tonconnect", headers=headers, json={**ton_payload, "promo_code": code,
                                  "expected_price_nano": "1035000000"})
         assert discounted.status_code == 200
-        assert 1_035_000_001 <= int(discounted.json()["amount_nano"]) <= 1_035_010_000
+        assert discounted.json()["amount_nano"] == "1035000000"
         ids.append(discounted.json()["order_id"])
         stored = db.query(Order).filter_by(order_id=discounted.json()["order_id"]).one()
         assert stored.amount_rub == 103.5 and stored.amount_rub_original == 115.0
@@ -375,4 +389,73 @@ def test_fragment_prices_drive_all_star_checkouts(db, monkeypatch):
             db.query(Order).filter_by(order_id=order_id).delete()
         db.query(PromoReservation).filter_by(code=code).delete()
         db.query(PromoCode).filter_by(code=code).delete()
+        db.commit()
+
+
+def test_wallet_stars_spends_only_after_payment_and_does_not_repeat_an_uncertain_send(db, monkeypatch):
+    from app.ton_checkout import order_transfer
+
+    order_id = str(uuid.uuid4())
+    buyer = "0:" + "b" * 64
+    owner = "0:" + "a" * 64
+    fragment = "0:" + "c" * 64
+    order = Order(order_id=order_id, product_type="stars", quantity=50, recipient="@example",
+                  status="created", payment_provider="tonconnect", payment_amount_nano="1150000000",
+                  ton_sender_address=buyer, ton_receiving_address=owner)
+    db.add(order)
+    db.commit()
+    calls = []
+    payment_seen = False
+    fragment_seen = False
+
+    async def finalized(base_url, key, *, body_hash, sender, recipient, amount_nano, **kwargs):
+        if recipient == owner:
+            assert (sender, amount_nano, body_hash) == (buyer, "1150000000", order_transfer(order_id)[1])
+            return "incoming-payment" if payment_seen else None
+        assert (sender, recipient, amount_nano) == (owner, fragment, "1000000000")
+        return "outgoing-payment" if fragment_seen else None
+
+    async def prepare(saved_order):
+        assert saved_order.status == "paid"
+        calls.append("prepare")
+        return fragment, 1_000_000_000, "synthetic Fragment comment"
+
+    async def send(saved_order, address, amount, payload):
+        assert saved_order.fragment_status == "submitted"
+        calls.append("send")
+        raise TimeoutError("outcome unknown")
+
+    async def finish(saved_order, session):
+        assert saved_order.fragment_status == "success"
+        calls.append("finish")
+
+    monkeypatch.setattr(main, "find_finalized_transfer", finalized)
+    monkeypatch.setattr(main, "prepare_wallet_star_purchase", prepare)
+    monkeypatch.setattr(main, "submit_wallet_star_purchase", send)
+    monkeypatch.setattr(main, "_finish_star_purchase", finish)
+    monkeypatch.setattr(main, "_reserve_bonus_for_order", lambda *args: None)
+
+    async def run():
+        nonlocal payment_seen, fragment_seen
+        await main._sync_tonconnect_order_status(order, db)
+        assert order.status == "created" and not calls
+        payment_seen = True
+        await main._sync_tonconnect_order_status(order, db)
+        assert order.payment_invoice_id == "incoming-payment"
+        assert order.fragment_status == "submitted" and calls == ["prepare", "send"]
+        with SessionLocal() as reopened:
+            saved = reopened.query(Order).filter_by(order_id=order_id).one()
+            await main._fulfill_order_if_needed(saved, reopened)
+            assert calls == ["prepare", "send"]
+            fragment_seen = True
+            await main._fulfill_order_if_needed(saved, reopened)
+            await main._fulfill_order_if_needed(saved, reopened)
+            assert saved.fragment_transaction_id == "outgoing-payment"
+            assert calls == ["prepare", "send", "finish"]
+
+    try:
+        asyncio.run(run())
+    finally:
+        db.rollback()
+        db.query(Order).filter_by(order_id=order_id).delete()
         db.commit()

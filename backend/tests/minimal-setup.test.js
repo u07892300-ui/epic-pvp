@@ -12,7 +12,7 @@ function render(product, controls, capabilities) {
   const ids = ["pay-cryptobot", "pay-sbp", "pay-ton", "pay-stars",
     "fee-crypto", "fee-sbp", "fee-ton", "fee-stars", "payments-unavailable"];
   const nodes = Object.fromEntries(ids.map(id => [id, {style: {}, hidden: true}]));
-  const context = {storeControls: controls, paymentCapabilities: capabilities,
+  const context = {storeControls: controls, paymentCapabilities: capabilities, window: {},
     document: {getElementById: id => nodes[id]}};
   vm.runInNewContext(source[0], context);
   context.updatePaymentAvailability({product_type: product});

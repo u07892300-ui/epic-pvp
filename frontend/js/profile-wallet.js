@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", () => {
     address.hidden = !connected;
     connect.hidden = connected;
     disconnect.hidden = !connected;
+    window.refreshTonCheckoutWallet?.();
   }
 
   window.refreshProfileWallet = render;

@@ -87,7 +87,8 @@ from .telegram_initdata import (
 from .settings_store import get_report_time, get_setting, get_setting_float, get_setting_int
 from .utils import now_msk
 from .robokassa_service import verify_result_signature
-from .fragment import send_purchase_to_fragment
+from .fragment import prepare_wallet_star_purchase, send_purchase_to_fragment, submit_wallet_star_purchase
+from .ton_checkout import find_finalized_transfer, mainnet_address, order_transfer, transfer_comment
 from .gifts import send_star_gift, send_premium_gift, close_gift_client
 from bot import send_user_message, send_admin_message, send_user_notice, build_admin_dispatcher, get_bot, ensure_bot_username
 
@@ -453,7 +454,7 @@ async def _sync_pending_orders() -> None:
                             or_(
                                 and_(
                                     Order.product_type == "stars",
-                                    or_(Order.fragment_status.is_(None), Order.fragment_status != "success"),
+                                    or_(Order.fragment_status.is_(None), Order.fragment_status.notin_(("success", "review"))),
                                 ),
                                 and_(
                                     Order.product_type == "gift",
@@ -479,11 +480,14 @@ async def _sync_pending_orders() -> None:
             )
 
             for order in orders:
-                _check_order_expired(order, db)
                 if order.status == "created":
+                    if not order.ton_sender_address:
+                        _check_order_expired(order, db)
                     await _sync_crypto_order_status(order, db)
                     await _sync_platega_order_status(order, db)
                     await _sync_tonconnect_order_status(order, db)
+                    if order.ton_sender_address:
+                        _check_order_expired(order, db)
                 if order.status == "paid":
                     await _fulfill_order_if_needed(order, db)
         finally:
@@ -747,6 +751,16 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
 
     if order.product_type != "stars":
         return
+    if order.ton_sender_address:
+        await _fulfill_wallet_stars(order, db)
+        return
+    async with _fragment_wallet_lock:
+        if db.query(Order).filter_by(status="paid", fragment_status="submitted").first():
+            return
+        await _fulfill_legacy_stars(order, db)
+
+
+async def _fulfill_legacy_stars(order: Order, db) -> None:
     if (order.fragment_status or "").lower() == "success":
         return
 
@@ -784,6 +798,91 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
         )
         return
 
+    await _finish_star_purchase(order, db)
+
+
+_fragment_wallet_lock = asyncio.Lock()
+
+
+async def _wallet_stars_need_review(order: Order, db, reason: str) -> None:
+    order.fragment_status = "review"
+    order.fragment_in_progress = False
+    order.fragment_last_error = reason
+    try:
+        db.commit()
+    except ConcurrentWrite:
+        db.rollback()
+        return
+    await _notify_admin(f"Paid Stars order needs review: {order.order_id}\n{reason}")
+
+
+async def _fulfill_wallet_stars(order: Order, db) -> None:
+    if (order.status != "paid" or order.payment_provider != "tonconnect" or not order.payment_invoice_id
+            or order.fragment_status in ("success", "review")):
+        return
+    if order.fragment_status == "preparing":
+        if now_msk() >= order.fragment_payment_started_at + timedelta(minutes=5):
+            await _wallet_stars_need_review(order, db, "Fragment purchase preparation did not finish.")
+        return
+    if order.fragment_status == "submitted":
+        try:
+            tx_hash = await find_finalized_transfer(
+                TONCENTER_BASE_URL, TONCENTER_API_KEY,
+                body_hash=order.fragment_payment_body_hash, sender=order.ton_receiving_address,
+                recipient=order.fragment_payment_address, amount_nano=order.fragment_payment_amount_nano,
+                starts_at=order.fragment_payment_started_at,
+            )
+        except Exception:
+            logger.warning("Could not check Fragment transfer for order %s", order.order_id)
+            return
+        if tx_hash:
+            order.fragment_status = "success"
+            order.fragment_transaction_id = tx_hash
+            order.fragment_last_error = None
+            order.fragment_in_progress = False
+            try:
+                db.commit()
+            except ConcurrentWrite:
+                db.rollback()
+                return
+            await _finish_star_purchase(order, db)
+        elif now_msk() >= order.fragment_payment_started_at + timedelta(minutes=15):
+            await _wallet_stars_need_review(order, db, "Fragment transfer was not confirmed; check the wallet before retrying.")
+        return
+
+    async with _fragment_wallet_lock:
+        # Keep at most one transfer awaiting confirmation per funding wallet.
+        if db.query(Order).filter_by(ton_receiving_address=order.ton_receiving_address,
+                                     status="paid", fragment_status="submitted").first():
+            return
+        if not db.claim_delivery(order, "fragment", wallet_prepare_at=now_msk()):
+            return
+        try:
+            if (order.bonus_stars_applied or 0) == 0 and (order.quantity or 0) >= BONUS_MIN_STARS:
+                _reserve_bonus_for_order(order, db)
+            address, amount, payload = await prepare_wallet_star_purchase(order)
+            order.fragment_payment_address = mainnet_address(address)
+            if amount <= 0 or order.fragment_payment_address == order.ton_receiving_address:
+                raise ValueError("Invalid Fragment payment")
+            order.fragment_payment_amount_nano = str(amount)
+            order.fragment_payment_body_hash = transfer_comment(payload)[1]
+            order.fragment_payment_started_at = now_msk()
+            order.fragment_status = "submitted"
+            db.commit()
+        except Exception:
+            db.rollback()
+            await _wallet_stars_need_review(order, db, "Could not prepare the Fragment purchase.")
+            return
+
+        # A transport error cannot establish that the wallet did not broadcast.
+        # Keep the durable reference and verify on chain instead of sending again.
+        try:
+            await submit_wallet_star_purchase(order, address, amount, payload)
+        except Exception:
+            logger.warning("Fragment wallet broadcast outcome unknown for order %s", order.order_id)
+
+
+async def _finish_star_purchase(order: Order, db) -> None:
     try:
         await _safe_send_user_message(order)
     except Exception:
@@ -1273,6 +1372,29 @@ async def _toncenter_get_transactions(address: str, limit: int = 20) -> list[dic
 async def _sync_tonconnect_order_status(order: Order, db) -> None:
     if order.payment_provider != "tonconnect" or order.status == "paid":
         return
+    if order.ton_sender_address:
+        if order.status != "created":
+            return
+        try:
+            tx_hash = await find_finalized_transfer(
+                TONCENTER_BASE_URL, TONCENTER_API_KEY,
+                body_hash=order_transfer(order.order_id)[1],
+                sender=order.ton_sender_address, recipient=order.ton_receiving_address,
+                amount_nano=order.payment_amount_nano, starts_at=order.timestamp, expires_at=order.expires_at,
+            )
+        except Exception:
+            logger.warning("Could not verify incoming TON for order %s", order.order_id)
+            return
+        if tx_hash:
+            order.status = "paid"
+            order.payment_invoice_id = tx_hash
+            try:
+                db.commit()
+            except ConcurrentWrite:
+                db.rollback()
+                return
+            await _fulfill_order_if_needed(order, db)
+        return
     if not TONCONNECT_WALLET_ADDRESS or not order.payment_amount_nano:
         return
 
@@ -1290,6 +1412,8 @@ async def _sync_tonconnect_order_status(order: Order, db) -> None:
     order_ts = int(order.timestamp.timestamp())
     for tx in txs:
         in_msg = tx.get("in_msg") or {}
+        if in_msg.get("message") or (in_msg.get("msg_data") or {}).get("text"):
+            continue
         value = in_msg.get("value")
         if value is None:
             continue
@@ -1371,7 +1495,8 @@ def _create_order(
 
 
 def _check_order_expired(order: Order, db):
-    if order.status == "created" and order.expires_at < now_msk():
+    grace = timedelta(minutes=5) if order.ton_sender_address else timedelta()
+    if order.status == "created" and order.expires_at + grace < now_msk():
         order.status = "failed"
         db.commit()
         _release_promo_reservation(order, db)

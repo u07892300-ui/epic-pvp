@@ -52,7 +52,7 @@ def build_webhooks_router(ctx) -> APIRouter:
         db = SessionLocal()
         try:
             order = db.query(Order).filter(Order.order_id == order_id).first()
-            if not order:
+            if not order or order.payment_provider != "crypto":
                 return {"status": "error", "message": "Order not found"}
 
             if status == "paid" and order.status != "paid":
@@ -107,7 +107,7 @@ def build_webhooks_router(ctx) -> APIRouter:
         db = SessionLocal()
         try:
             order = db.query(Order).filter(Order.payment_invoice_id == transaction_id).first()
-            if not order:
+            if not order or order.payment_provider != "platega":
                 return {"status": "error", "message": "Order not found"}
 
             db.add(PaymentTransaction(
@@ -141,7 +141,7 @@ def build_webhooks_router(ctx) -> APIRouter:
         db = SessionLocal()
         try:
             order = db.query(Order).filter(Order.order_id == InvId).first()
-            if not order:
+            if not order or order.ton_sender_address:
                 return PlainTextResponse(content=f"Order not found: {InvId}", status_code=404)
 
             if order.status != "paid":

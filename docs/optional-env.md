@@ -30,7 +30,17 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 
 Stars နဲ့ gifts အတွက် သက်ဆိုင်ရာ delivery setup နှင့် ရွေးထားသည့် payment provider နှစ်မျိုးလုံး configure လုပ်ပြီးမှ checkout ရရှိပါမယ်။ Owner panel ၏ Store controls က သီးခြား ဖွင့်ပိတ်နိုင်ပါတယ်။ အရင်က ပြုလုပ်ထားသော payment နဲ့ delivery တွေကို configuration အပြောင်းအလဲက ဖျက်မပစ်ပါ။
 
-**Stars pricing:** ပမာဏတစ်ခုစီအတွက် Fragment ၏ public quote ကို ရယူပြီး 15% ပေါင်း၍ TON နဲ့ပြပါတယ်။ Quote ကို 60 seconds cache လုပ်ပြီး app က အချိန်မှန် ပြန်စစ်ပါတယ်။ Promo ရှိလျှင် ထပ်လျှော့ပါမယ်။ Crypto/SBP/Card တွင် TON မှ ငွေကြေးပြောင်းနှုန်းကို သုံးပြီး provider မှ ကောက်မည့်ငွေကို ပြပါမယ်။ TON Wallet payment မှာ order ခွဲရန် 0.000000001 မှ 0.00001 TON အထိ ပေါင်းနိုင်ပါတယ်။ Wallet က ပြသည့် နောက်ဆုံးပမာဏကို စစ်ပြီးမှ အတည်ပြုပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3159157d731e99c0c9d604199525ab86dbd2043bc41b45c0106eb38b0a0085c0 -->
+
+**Stars pricing:** ပမာဏတစ်ခုစီအတွက် Fragment ၏ public quote ကို ရယူပြီး 15% ပေါင်း၍ TON နဲ့ပြပါတယ်။ Quote ကို 60 seconds cache လုပ်ပြီး app က အချိန်မှန် ပြန်စစ်ပါတယ်။ Promo ရှိလျှင် ထပ်လျှော့ပါမယ်။ Crypto/SBP/Card တွင် TON မှ ငွေကြေးပြောင်းနှုန်းကို သုံးပြီး provider မှ ကောက်မည့်ငွေကို ပြပါမယ်။
+
+**Stars ကို TON Wallet နဲ့ဝယ်ရန်:** Profile မှာ Mainnet TON wallet ချိတ်ပြီး checkout မှာ TON Wallet ကိုရွေးပါ။ Wallet ထဲမှာ ပြထားတဲ့ငွေပမာဏ၊ ဆိုင်လိပ်စာနဲ့ အော်ဒါမှတ်ချက်ကို စစ်ပြီး အတည်ပြုပါ။ Network fee သီးခြားရှိနိုင်ပါတယ်။ Server က TON Center v3 မှာ ပို့သူ၊ လက်ခံသူ၊ ပမာဏနဲ့ အော်ဒါမှတ်ချက် တိုက်စစ်ပြီးမှ Fragment ဆီ ဝယ်ယူမှုလွှဲပါတယ်။ Fragment ဆီ ငွေရောက်ကြောင်း အတည်ပြုနိုင်ပေမယ့် Stars တကယ်ဝင်မဝင်ကို လက်ခံသူရဲ့ Telegram မှာ စစ်ပါ။
+
+`TONCONNECT_WALLET_ADDRESS` မှာ `FRAGMENT_WALLET_MNEMONICS` နဲ့ `FRAGMENT_WALLET_VERSION` က ညွှန်းတဲ့ owner wallet လိပ်စာတစ်ခုတည်း ထည့်ပါ။ `FRAGMENT_TESTNET=false` နဲ့ `FRAGMENT_SEND_MODE=1` (သို့မဟုတ် `3`) သုံးပါ။ Custom `TONCENTER_BASE_URL` သုံးရင် mainnet `/api/v3/transactionsByMessage` ပါရပါမယ်။ Owner wallet မှာ network fees၊ bonus နဲ့ ဈေးအပြောင်းအလဲအတွက် TON အပိုထားပါ။ ငွေလက်ခံပြီး Fragment လွှဲမှုမသေချာရင် app က ထပ်မလွှဲပါ။ Owner panel ရဲ့ Orders မှာ အော်ဒါနံပါတ်နဲ့ ရှာပြီး on-chain မှတ်တမ်းကို စစ်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fragment quote မရလျှင် Stars checkout ကို ယာယီပိတ်ပါတယ်။ ဈေးပြောင်းလျှင် ဈေးအသစ်ကို စစ်ပြီး ထပ်အတည်ပြုရပါမယ်။ Owner panel ၏ Stars tier နှုန်းဟောင်းများသည် Stars checkout ကို မသက်ရောက်တော့ပါ။ Public quote format သည် Fragment ၏ အပြောင်းအလဲများအပေါ် မူတည်ပြီး delivery၊ network fee၊ bonus နဲ့ exchange rate တို့ကြောင့် 15% အမြတ် အာမခံချက်မဟုတ်ပါ။ Wallet ချိတ်ခြင်းသည် ငွေပို့ခြင်း မဟုတ်ပါ။ TON checkout အတွက် `TONCONNECT_WALLET_ADDRESS` နဲ့ Stars delivery setup လိုပါတယ်။
 

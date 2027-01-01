@@ -9,10 +9,12 @@ import httpx
 from dotenv import load_dotenv
 from TonTools import TonCenterClient, Wallet
 from tonsdk.contract.wallet import Wallets, WalletVersionEnum
+from tonsdk.crypto.exceptions import InvalidMnemonicsError
 from tonsdk.utils import from_nano
 
 from .database import SessionLocal
 from .models import Order
+from .ton_checkout import mainnet_address
 
 load_dotenv()
 
@@ -79,6 +81,31 @@ def _get_public_key_hex(mnemonics: list[str], version: str) -> str:
         workchain=0,
     )
     return pub_k.hex()
+
+
+def validate_fragment_funding_wallet(receiving_address: str) -> None:
+    if FRAGMENT_TESTNET:
+        raise ValueError("Stars wallet checkout requires Fragment mainnet")
+    if FRAGMENT_SEND_MODE not in (1, 3):
+        raise ValueError("Stars wallet checkout requires separate network fees")
+    try:
+        _, _, _, wallet = Wallets.from_mnemonics(
+            _get_mnemonics(), WalletVersionEnum(FRAGMENT_WALLET_VERSION), workchain=0,
+        )
+    except InvalidMnemonicsError as exc:
+        raise ValueError("Invalid Fragment funding wallet setup") from exc
+    if mainnet_address(wallet.address.to_string(False)) != receiving_address:
+        raise ValueError("Owner receiving wallet must match the Fragment funding wallet")
+
+
+async def prepare_wallet_star_purchase(order: Order) -> tuple[str, int, str]:
+    validate_fragment_funding_wallet(order.ton_receiving_address)
+    return await _get_payment_data(order.recipient, order.quantity + (order.bonus_stars_applied or 0), _get_mnemonics())
+
+
+async def submit_wallet_star_purchase(order: Order, recipient: str, amount: int, payload: str) -> bool:
+    validate_fragment_funding_wallet(order.ton_receiving_address)
+    return await _send_ton(_get_mnemonics(), recipient, amount, payload)
 
 
 async def _get_fragment_hash(cookies: dict) -> str:
