@@ -9,7 +9,12 @@
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
       .fee-label { font-size: 12px; color: var(--muted); margin-top: -2px; margin-bottom: 6px; }
-    #profile-wallet [hidden], #ton-order-page [hidden], #pay-ton-status[hidden] { display: none; }
+    #profile-wallet [hidden], #mmk-card [hidden], #ton-order-page [hidden], #pay-ton-status[hidden] { display: none; }
+    .mmk-amount { display: block; margin-top: 10px; font-size: clamp(26px, 7vw, 38px); font-weight: 800; color: #eefff8; }
+    .mmk-form { display: grid; gap: 9px; margin-top: 12px; }
+    .mmk-form input { width: 100%; }
+    .mmk-entries { display: grid; gap: 6px; margin-top: 10px; }
+    .mmk-entry { background: #101925; border-radius: 10px; padding: 9px; display: flex; justify-content: space-between; gap: 10px; }
     .ton-card { background: linear-gradient(145deg, #152739, #121822 65%); border-color: #315371; padding: 20px; }
     .ton-card-title { display: flex; gap: 10px; align-items: center; color: #f0f7ff; font-weight: 800; font-size: 18px; }
     .ton-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: #183e5a; color: #b4e4ff; }
@@ -637,6 +642,27 @@
       <button id="wallet-track-order" class="btn secondary" style="margin-top:10px" data-i18n="wallet_track_order" hidden>Track TON order</button>
     </div>
 
+    <div class="card ton-card" id="mmk-card">
+      <div class="ton-card-title"><span class="ton-mark" aria-hidden="true">K</span><span data-i18n="mmk_balance_title">MMK balance</span></div>
+      <output id="mmk-balance" class="mmk-amount" aria-live="polite">—</output>
+      <p id="mmk-rate" class="label"></p>
+      <form id="mmk-buy" class="mmk-form">
+        <label for="mmk-spend" data-i18n="mmk_spend">Amount to spend in MMK</label>
+        <input id="mmk-spend" type="number" class="qty" min="1" step="1" max="1000000000" inputmode="numeric" required />
+        <output id="mmk-quote" class="label" for="mmk-spend"></output>
+        <button id="mmk-buy-button" class="btn" type="submit" data-i18n="mmk_buy_ton" disabled>Buy TON</button>
+        <div id="mmk-confirmation" hidden>
+          <p data-i18n="mmk_confirm_destination">Confirm the amount and receiving wallet.</p>
+          <p id="mmk-confirm-amount"></p>
+          <code id="mmk-confirm-address" class="ton-address"></code>
+          <button id="mmk-confirm" class="btn" type="button" style="margin-top:10px" data-i18n="mmk_confirm_buy">Confirm purchase</button>
+        </div>
+      </form>
+      <p id="mmk-status" role="status" aria-live="polite"></p>
+      <div class="label" data-i18n="mmk_activity">MMK activity</div>
+      <div id="mmk-entries" class="mmk-entries"></div>
+    </div>
+
     <div class="card" id="owner-panel-card" hidden>
       <div style="font-weight:800;margin-bottom:8px" data-i18n="owner_panel_title">Панель владельца</div>
       <a href="/admin/panel" class="btn" style="text-decoration:none;" data-i18n="owner_panel_open">Открыть панель</a>
@@ -979,6 +1005,7 @@
 <script src="/js/locales.js"></script>
 <script defer src="/js/owner-panel.js"></script>
 <script defer src="/js/profile-wallet.js"></script>
+<script defer src="/js/mmk-profile.js"></script>
 <script defer src="/js/ton-order.js"></script>
 <script src="/mini-app-config.js"></script>
 <script>
@@ -2361,6 +2388,7 @@ function switchPage(id,node){
   if (id === "profile") {
     loadProfileSummary();
     loadUserHistory();
+    window.mmkProfile?.load();
   }
   if (id === "raffle") {
     loadRaffle();
@@ -3123,6 +3151,7 @@ function setLanguage(lang) {
   document.documentElement.lang = currentLang;
   applyTranslations();
   window.refreshProfileWallet?.();
+  window.mmkProfile?.render();
   renderPopular();
   renderGrid('stars-grid', starsPackages);
   if (currentPage === 'raffle') loadRaffle();

@@ -13,7 +13,20 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 - `ADMIN_CHAT_ID`, `ADMIN_OTP_TTL_MIN` — နောက်ထပ် admin IDs နှင့် OTP သက်တမ်း။
 - `MONGODB_DB` — database name; default `more_stars`။
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1651b84ef00e47e72f8a3e0144f55ba8801e8ac1cc74137f21385651b6b05cf5 -->
+
+## MMK လက်ကျန်နှင့် TON ဝယ်ယူခြင်း
+
+- **Owner:** Telegram မှ Owner panel → **MMK balances** ကို ဖွင့်ပါ။ Customer ၏ Telegram numeric ID ကို ရှာပြီး **Add MMK** သို့မဟုတ် **Deduct MMK**၊ ပမာဏနှင့် အကြောင်းရင်း ထည့်ပါ။ အပြောင်းအလဲကို မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။ MMK ကို ဘဏ်မှ အလိုအလျောက် လက်ခံပေးခြင်း မပါပါ။
+- **Customer:** Profile မှာ TON mainnet wallet ချိတ်ပြီး **MMK balance → Buy TON** မှာ သုံးမည့် MMK ပမာဏကို ထည့်ပါ။ **4,300 MMK = 1 TON**၊ 2,150 MMK = 0.5 TON ဖြစ်ပါတယ်။ လွှဲမည့်ပမာဏကို nanoton အထိ အောက်ဘက်သို့ ဖြတ်တွက်ပါတယ်။ လက်ခံမည့်လိပ်စာနဲ့ ပမာဏကို အတည်ပြုမှ MMK လက်ကျန် နှုတ်ပါတယ်။
+- **Railway:** `TONCONNECT_WALLET_ADDRESS` ကို `FRAGMENT_WALLET_MNEMONICS` နှင့် `FRAGMENT_WALLET_VERSION` က ညွှန်းတဲ့ mainnet owner wallet နဲ့ တူအောင် ထည့်ပါ။ `FRAGMENT_TESTNET=false` နှင့် `FRAGMENT_SEND_MODE=1` သို့မဟုတ် `3` သုံးပါ။ Owner wallet မှာ ဝယ်ယူမည့် TON နှင့် network fee အတွက် လုံလောက်တဲ့ TON ရှိရပါမယ်။ Custom `TONCENTER_BASE_URL` သုံးရင် mainnet v3 `walletStates` နှင့် `transactionsByMessage` လိုပါတယ်။ App replica တစ်ခုထားပြီး Owner Store controls မှာ checkout နှင့် TON Wallet ကို ဖွင့်ထားပါ။
+- **လွှဲမှုကို စစ်ရန်:** TON ကို owner wallet မှ ပို့ပြီး chain မှာ အတည်ပြုမှ **Sent** ပြပါတယ်။ **Queued** ဖြစ်နေစဉ်သာ Owner က **Cancel and refund** နဲ့ MMK ပြန်ထည့်နိုင်ပါတယ်။ **Needs review** ဆိုရင် မှတ်တမ်းထဲက reference၊ wallet နဲ့ ပမာဏကို blockchain မှာ စစ်ပါ။ မသေချာတဲ့ အော်ဒါကို app က ထပ်မလွှဲပါ။
+
 ## Payment နှင့် delivery
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ဆိုင်ကို မျှဝေမီ လက်တွေ့ payment မှ delivery အထိ test လုပ်ပါ။ Configuration ဖြည့်ထားကြောင်း စစ်ခြင်းသည် provider connection အလုပ်လုပ်ကြောင်း အာမခံချက် မဟုတ်ပါ။
 

@@ -108,6 +108,11 @@ async def submit_wallet_star_purchase(order: Order, recipient: str, amount: int,
     return await _send_ton(_get_mnemonics(), recipient, amount, payload)
 
 
+async def send_from_owner_wallet(sender: str, recipient: str, amount: int, comment: str) -> bool:
+    validate_fragment_funding_wallet(sender)
+    return await _send_ton(_get_mnemonics(), recipient, amount, comment)
+
+
 async def _get_fragment_hash(cookies: dict) -> str:
     headers = {
         "User-Agent": (

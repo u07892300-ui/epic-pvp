@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     connect.hidden = connected;
     disconnect.hidden = !connected;
     window.refreshTonCheckoutWallet?.();
+    window.mmkProfile?.render();
   }
 
   window.refreshProfileWallet = render;

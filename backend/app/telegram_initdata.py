@@ -29,30 +29,34 @@ def verify_telegram_init_data(init_data: str, *, bot_token: str | None) -> bool:
     return _verify_with_secret(legacy_secret)
 
 
-def verified_owner_init_data(init_data: str, *, bot_token: str | None, owner_id: str) -> bool:
-    """Validate a fresh, signed Telegram Mini App identity for owner sign-in."""
-    if not bot_token or not owner_id or not init_data or len(init_data) > 8192:
-        return False
+def verified_mini_app_user_id(init_data: str, *, bot_token: str | None) -> str | None:
+    """Return the user ID from fresh, signed Telegram Mini App data."""
+    if not bot_token or not init_data or len(init_data) > 8192:
+        return None
     try:
         pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True, max_num_fields=40)
         fields = dict(pairs)
         if len(fields) != len(pairs):
-            return False
+            return None
         digest = fields.pop("hash")
         auth_date = int(fields["auth_date"])
         age = time() - auth_date
         if not -30 <= age <= 600:
-            return False
+            return None
         check = "\n".join(f"{key}={value}" for key, value in sorted(fields.items()))
         secret = hmac.digest(b"WebAppData", bot_token.encode(), "sha256")
         expected = hmac.digest(secret, check.encode(), "sha256").hex()
         if not constant_time_eq(expected, digest):
-            return False
+            return None
         user = json.loads(fields["user"])
         uid = user["id"]
-        return type(uid) is int and str(uid) == owner_id
+        return str(uid) if type(uid) is int and 0 < uid < 10**20 else None
     except (KeyError, TypeError, ValueError, OverflowError):
-        return False
+        return None
+
+
+def verified_owner_init_data(init_data: str, *, bot_token: str | None, owner_id: str) -> bool:
+    return bool(owner_id and verified_mini_app_user_id(init_data, bot_token=bot_token) == owner_id)
 
 
 def extract_user_fields(init_data: str | None) -> tuple[str | None, str | None, str | None]:

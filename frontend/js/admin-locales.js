@@ -1,5 +1,27 @@
 const adminLanguage = ['en', 'my'].includes(localStorage.getItem('lang')) ? localStorage.getItem('lang') : 'ru';
 const adminTranslations = {
+  "MMK balances": {"en":"MMK balances","my":"MMK လက်ကျန်များ","ru":"Баланс MMK"},
+  "Telegram user ID": {"en":"Telegram user ID","my":"Telegram အသုံးပြုသူ ID","ru":"ID пользователя Telegram"},
+  "Find balance": {"en":"Find balance","my":"လက်ကျန် ရှာရန်","ru":"Найти баланс"},
+  "Available balance": {"en":"Available balance","my":"သုံးနိုင်သော လက်ကျန်","ru":"Доступный баланс"},
+  "Balance adjustment": {"en":"Balance adjustment","my":"လက်ကျန် ပြင်ဆင်မှု","ru":"Корректировка баланса"},
+  "Add MMK": {"en":"Add MMK","my":"MMK ထည့်ရန်","ru":"Пополнить MMK"},
+  "Deduct MMK": {"en":"Deduct MMK","my":"MMK နှုတ်ရန်","ru":"Списать MMK"},
+  "Amount (MMK)": {"en":"Amount (MMK)","my":"ငွေပမာဏ (MMK)","ru":"Сумма (MMK)"},
+  "Adjustment reason": {"en":"Adjustment reason","my":"ပြင်ဆင်သည့် အကြောင်းရင်း","ru":"Причина корректировки"},
+  "Save adjustment": {"en":"Save adjustment","my":"ပြင်ဆင်မှု သိမ်းရန်","ru":"Сохранить корректировку"},
+  "Change (MMK)": {"en":"Change (MMK)","my":"အပြောင်းအလဲ (MMK)","ru":"Изменение (MMK)"},
+  "Remaining balance": {"en":"Remaining balance","my":"ကျန်ငွေ","ru":"Остаток средств"},
+  "Details": {"en":"Details","my":"အသေးစိတ်","ru":"Подробности"},
+  "Awaiting owner wallet funds": {"en":"Awaiting owner wallet funds","my":"Owner wallet ထဲ TON ဖြည့်ရန် စောင့်နေသည်","ru":"Ожидает пополнения кошелька"},
+  "Queued": {"en":"Queued","my":"ပို့ဖို့ စောင့်နေသည်","ru":"В очереди"},
+  "Checking transfer": {"en":"Checking transfer","my":"ငွေလွှဲမှု စစ်နေသည်","ru":"Проверяем перевод"},
+  "Sent": {"en":"Sent","my":"ပို့ပြီး","ru":"Отправлено"},
+  "Needs review": {"en":"Needs review","my":"စစ်ဆေးရန်","ru":"Требуется проверка"},
+  "Refunded": {"en":"Refunded","my":"ငွေပြန်ထည့်ပြီး","ru":"Возвращено"},
+  "Cancel and refund": {"en":"Cancel and refund","my":"ပယ်ဖျက်ပြီး MMK ပြန်ထည့်ရန်","ru":"Отменить и вернуть средства"},
+  "Purchase refunded.": {"en":"Purchase refunded.","my":"MMK လက်ကျန်သို့ ပြန်ထည့်ပြီးပါပြီ။","ru":"Средства возвращены."},
+  "Insufficient MMK balance.": {"en":"Insufficient MMK balance.","my":"MMK လက်ကျန် မလုံလောက်ပါ။","ru":"Недостаточно средств в MMK."},
   "Admin Access": {
     "en": "Admin Access",
     "my": "စီမံခန့်ခွဲမှု ဝင်ရန်"

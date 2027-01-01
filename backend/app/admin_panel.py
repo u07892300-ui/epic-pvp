@@ -154,6 +154,7 @@ def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
         <a href="#settings" data-page="settings">Настройки</a>
         <a href="#store" data-page="store" OWNER_ONLY>Store controls</a>
         <a href="#orders" data-page="orders" OWNER_ONLY>Orders</a>
+        <a href="#mmk" data-page="mmk" OWNER_ONLY>MMK balances</a>
         <a href="#gifts" data-page="gifts">Gift catalog</a>
       </nav>
       <button id="admin-signout" class="btn">Sign out</button>
@@ -520,10 +521,39 @@ def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
       </form>
       <table class="table"><thead><tr><th>Gift ID</th><th>Gift name</th><th>Price (RUB)</th><th>Price (Stars)</th><th>Status</th><th></th></tr></thead><tbody id="gift-editor-table"></tbody></table>
     </div>
+    <div class="card" data-page="mmk" OWNER_ONLY>
+      <h2>MMK balances</h2>
+      <form id="owner-mmk-search">
+        <label class="field"><span>Telegram user ID</span>
+          <input class="input" name="user_id" inputmode="numeric" pattern="[1-9][0-9]{0,19}" maxlength="20" required />
+        </label>
+        <button class="btn" type="submit">Find balance</button>
+      </form>
+      <p id="owner-mmk-status" role="status" aria-live="polite"></p>
+      <div id="owner-mmk-details" hidden>
+        <p><strong>Available balance</strong> <output id="owner-mmk-balance"></output></p>
+        <form id="owner-mmk-adjust">
+          <fieldset>
+            <label class="field"><span>Balance adjustment</span>
+              <select name="operation"><option value="credit">Add MMK</option><option value="debit">Deduct MMK</option></select>
+            </label>
+            <label class="field"><span>Amount (MMK)</span><input class="input" name="amount_mmk" type="number" min="1" max="1000000000" step="1" required /></label>
+            <label class="field"><span>Adjustment reason</span><input class="input" name="reason" maxlength="180" required /></label>
+            <button class="btn" type="submit">Save adjustment</button>
+          </fieldset>
+        </form>
+        <div style="overflow-x:auto">
+          <table class="table"><thead><tr><th>Created at</th><th>Change (MMK)</th><th>Remaining balance</th><th>Details</th><th>Payment status</th><th></th></tr></thead>
+            <tbody id="owner-mmk-entries"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
     </main>
   </div>
   <script src="/js/admin-locales.js"></script>
   <script src="/js/owner-controls.js"></script>
+  <script src="/js/owner-mmk.js"></script>
   <script>
     function setPage(page){
       const links = [...document.querySelectorAll('.nav a')];

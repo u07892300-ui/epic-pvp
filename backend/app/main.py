@@ -43,6 +43,7 @@ from .audit import (
     format_payment_method,
 )
 from .api.admin import router as admin_router
+from .api.mmk import router as mmk_router
 from .api.public import router as public_router
 from .api.orders import build_orders_router
 from .api.webhooks import build_webhooks_router
@@ -53,6 +54,7 @@ from .crypto import convert_rub_to_crypto, convert_to_rub, get_usdtrub_rate, get
 from .database import ConcurrentWrite, SessionLocal
 from .db_init import init_schema
 from .money import round_money, to_nano
+from .mmk_payout import process_mmk_payout
 from .og_meta import parse_og_meta
 from .bonus_service import bonus_summary
 from .models import Order, User, PromoCode, PromoRedemption, PromoReservation, ReferralEarning, PaymentTransaction, BonusGrant, BonusClaim, BonusClaimRedemption, AdminSetting, GiftCatalog
@@ -88,7 +90,7 @@ from .settings_store import get_report_time, get_setting, get_setting_float, get
 from .utils import now_msk
 from .robokassa_service import verify_result_signature
 from .fragment import prepare_wallet_star_purchase, send_purchase_to_fragment, submit_wallet_star_purchase
-from .ton_checkout import find_finalized_transfer, mainnet_address, order_transfer, transfer_comment
+from .ton_checkout import find_finalized_transfer, mainnet_address, order_transfer, transfer_comment, owner_wallet_lock
 from .gifts import send_star_gift, send_premium_gift, close_gift_client
 from bot import send_user_message, send_admin_message, send_user_notice, build_admin_dispatcher, get_bot, ensure_bot_username
 
@@ -140,6 +142,7 @@ async def conflicting_write(request: Request, exc: ConcurrentWrite):
 
 
 app.include_router(admin_router)
+app.include_router(mmk_router)
 app.include_router(public_router)
 app.include_router(public_router, prefix="/api", include_in_schema=False)
 _last_app_up: bool | None = None
@@ -497,6 +500,11 @@ async def _sync_pending_orders() -> None:
 async def _payment_sync_loop() -> None:
     while True:
         try:
+            with SessionLocal() as db:
+                await process_mmk_payout(db.database, TONCENTER_BASE_URL, TONCENTER_API_KEY)
+        except Exception:
+            logger.exception("[SYNC] Failed to sync MMK TON purchases")
+        try:
             await _sync_pending_orders()
         except Exception:
             logger.exception("[SYNC] Failed to sync pending orders")
@@ -755,7 +763,8 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
         await _fulfill_wallet_stars(order, db)
         return
     async with _fragment_wallet_lock:
-        if db.query(Order).filter_by(status="paid", fragment_status="submitted").first():
+        if (db.database.mmk_entries.find_one({"kind": "purchase", "status": "submitted"}, {"_id": 1})
+                or db.query(Order).filter_by(status="paid", fragment_status="submitted").first()):
             return
         await _fulfill_legacy_stars(order, db)
 
@@ -801,7 +810,7 @@ async def _fulfill_legacy_stars(order: Order, db) -> None:
     await _finish_star_purchase(order, db)
 
 
-_fragment_wallet_lock = asyncio.Lock()
+_fragment_wallet_lock = owner_wallet_lock
 
 
 async def _wallet_stars_need_review(order: Order, db, reason: str) -> None:
@@ -852,8 +861,9 @@ async def _fulfill_wallet_stars(order: Order, db) -> None:
 
     async with _fragment_wallet_lock:
         # Keep at most one transfer awaiting confirmation per funding wallet.
-        if db.query(Order).filter_by(ton_receiving_address=order.ton_receiving_address,
-                                     status="paid", fragment_status="submitted").first():
+        if (db.database.mmk_entries.find_one({"kind": "purchase", "status": "submitted"}, {"_id": 1})
+                or db.query(Order).filter_by(ton_receiving_address=order.ton_receiving_address,
+                                             status="paid", fragment_status="submitted").first()):
             return
         if not db.claim_delivery(order, "fragment", wallet_prepare_at=now_msk()):
             return

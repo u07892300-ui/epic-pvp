@@ -10,23 +10,32 @@ from tonsdk.utils import Address, InvalidAddressError
 
 _indexer_lock = asyncio.Lock()
 _next_indexer_request = 0.0
+owner_wallet_lock = asyncio.Lock()
 
 
-async def _indexed_transactions(base_url: str, api_key: str | None, body_hash: str):
+async def _indexer_get(base_url: str, api_key: str | None, endpoint: str, params: dict):
     global _next_indexer_request
     headers = {"X-API-Key": api_key} if api_key else {}
     async with _indexer_lock:
         await asyncio.sleep(max(0.0, _next_indexer_request - time.monotonic()))
         async with httpx.AsyncClient(timeout=8, headers=headers) as client:
             _next_indexer_request = time.monotonic() + (0.2 if api_key else 1.1)
-            response = await client.get(f"{base_url.rstrip('/')}/api/v3/transactionsByMessage",
-                                        params={"body_hash": body_hash, "direction": "in", "limit": 20})
+            response = await client.get(f"{base_url.rstrip('/')}/api/v3/{endpoint}", params=params)
             if response.status_code == 429:
                 retry_after = response.headers.get("Retry-After", "")
                 delay = min(30, max(2, int(retry_after))) if retry_after.isdecimal() and len(retry_after) < 6 else 2
                 _next_indexer_request = time.monotonic() + delay
             response.raise_for_status()
-            return response.json()["transactions"]
+            return response.json()
+
+
+async def active_wallet_balance(base_url: str, api_key: str | None, address: str) -> int:
+    data = await _indexer_get(base_url, api_key, "walletStates", {"address": address})
+    for row in data["wallets"]:
+        if (mainnet_address(row["address"]) == address and row["status"] == "active"
+                and row["is_wallet"] is True and not row.get("suspended")):
+            return int(row["balance"])
+    return 0
 
 def mainnet_address(value: str) -> str:
     if not isinstance(value, str) or not 1 <= len(value) <= 67:
@@ -57,7 +66,9 @@ async def find_finalized_transfer(
     base_url: str, api_key: str | None, *, body_hash: str, sender: str, recipient: str,
     amount_nano: str, starts_at: datetime, expires_at: datetime | None = None,
 ) -> str | None:
-    for tx in await _indexed_transactions(base_url, api_key, body_hash):
+    data = await _indexer_get(base_url, api_key, "transactionsByMessage",
+                              {"body_hash": body_hash, "direction": "in", "limit": 20})
+    for tx in data["transactions"]:
         try:
             message = tx["in_msg"]
             description = tx["description"]
