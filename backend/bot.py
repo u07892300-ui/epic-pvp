@@ -6,6 +6,7 @@ from aiogram import Dispatcher
 from aiogram.filters import Command
 from aiogram.types import Message
 from datetime import datetime, timedelta
+from app.config import TG_BOT_LINK, TG_CHANNEL_URL, TG_MINI_APP_LINK
 from app.database import SessionLocal
 from app.models import PromoCode, BonusGrant, BonusClaim, BonusClaimRedemption, Order, User
 from app.utils import now_msk
@@ -45,14 +46,11 @@ def build_admin_dispatcher(admin_chat_ids: set[str]):
             token = parts[1].replace("bonus_", "", 1).strip()
             await _claim_bonus(message, token)
             return
-        link = "https://t.me/more_stars_bot/app?startapp=1"
-        channel = "https://t.me/more_stars_channel"
-        kb = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [InlineKeyboardButton(text="Открыть приложение", url=link)],
-                [InlineKeyboardButton(text="Канал More Stars", url=channel)]
-            ]
-        )
+        link = f"{TG_MINI_APP_LINK}?startapp=1"
+        rows = [[InlineKeyboardButton(text="Открыть приложение", url=link)]]
+        if TG_CHANNEL_URL:
+            rows.append([InlineKeyboardButton(text="Канал More Stars", url=TG_CHANNEL_URL)])
+        kb = InlineKeyboardMarkup(inline_keyboard=rows)
         await message.answer(
             "Привет! Это More Stars.\n"
             "Нажмите кнопку ниже, чтобы открыть приложение.\n"
@@ -231,7 +229,7 @@ def build_admin_dispatcher(admin_chat_ids: set[str]):
             source = " ".join(parts[4:])
 
         token = _create_bonus_claim(stars=stars, ttl_minutes=ttl_minutes, max_uses=max_uses, source=source)
-        link = f"https://t.me/more_stars_bot?start=bonus_{token}"
+        link = f"{TG_BOT_LINK}?start=bonus_{token}"
         await message.answer(
             f"Бонус создан: {stars} ⭐\n"
             f"Ссылка: {link}\n"
@@ -533,7 +531,7 @@ async def _claim_bonus(message: Message, token: str) -> None:
     expiry_text = ""
     if bonus_expires:
         expiry_text = f"\nДействует до: {bonus_expires.astimezone(now_msk().tzinfo).strftime('%Y-%m-%d %H:%M')}"
-    link = "https://t.me/more_stars_bot/app?startapp=1"
+    link = f"{TG_MINI_APP_LINK}?startapp=1"
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Открыть приложение", url=link)]
@@ -548,7 +546,7 @@ async def _claim_bonus(message: Message, token: str) -> None:
 
 async def send_user_message(chat_id: int, product_name: str):
     bot = get_bot()
-    link = "https://t.me/more_stars_bot/app?startapp=1"
+    link = f"{TG_MINI_APP_LINK}?startapp=1"
     text = (
         f"🎉 Оплата за <b>{product_name}</b> прошла успешно!\n\n"
         f"<b><a href=\"{link}\">Купить еще</a></b>"

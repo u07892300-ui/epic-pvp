@@ -1,3 +1,4 @@
+aiogram
 fastapi
 uvicorn
 sqlalchemy
@@ -9,3 +10,6 @@ tonsdk
 TonTools
 pytest
 pyrofork
+
+# TonTools imports pkg_resources through its ton dependency.
+setuptools<81

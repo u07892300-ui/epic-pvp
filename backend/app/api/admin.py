@@ -18,6 +18,7 @@ from ..config import (
     REFERRAL_PERCENT,
     STAR_COST_RATE_SOURCE,
     STAR_COST_USD_PER_100,
+    TG_BOT_LINK,
 )
 from ..crypto import get_moex_usdrub_rate, get_usdtrub_rate
 from ..database import SessionLocal
@@ -167,7 +168,7 @@ async def admin_bonus_claim(request: Request, payload: AdminBonusClaimPayload):
         return {
             "status": "ok",
             "token": token,
-            "link": f"https://t.me/more_stars_bot?start=bonus_{token}",
+            "link": f"{TG_BOT_LINK}?start=bonus_{token}",
             "expires_at": expires_at.isoformat() if expires_at else None,
         }
     finally:

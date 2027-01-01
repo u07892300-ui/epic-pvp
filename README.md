@@ -68,7 +68,17 @@ FastAPI backend (backend/app)
 - админ-доступ через OTP и cookie-сессию;
 - сравнение ключей через constant-time функции.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:aa5c43ddcd4695365a9bd0fbdbaf304b3f89c6dd21757216fc15ade89617b48b -->
+
+## Railway
+
+[Railway deployment, environment variables, and Telegram owner/admin setup](docs/railway.md).
+
 ## Требования
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Docker + Docker Compose (рекомендуемый путь);
 - либо Python 3.11+ и PostgreSQL 15+ для локального запуска без контейнеров.
 

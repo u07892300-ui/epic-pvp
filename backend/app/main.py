@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import random
+from pathlib import Path
 from decimal import Decimal, ROUND_HALF_UP
 import logging
 import os
@@ -15,7 +16,8 @@ import httpx
 import re
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request, Query, Header, HTTPException
-from fastapi.responses import PlainTextResponse, HTMLResponse, JSONResponse
+from fastapi.responses import PlainTextResponse, HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text, and_, or_, func, desc
 from zoneinfo import ZoneInfo
 
@@ -26,6 +28,9 @@ from .config import (
     API_AUTH_KEY,
     BOT_TOKEN,
     MSK,
+    TG_CHANNEL_URL,
+    TG_MINI_APP_LINK,
+    TG_SUPPORT_URL,
     REFERRAL_PERCENT,
     STAR_COST_RATE_SOURCE,
     STAR_COST_USD_PER_100,
@@ -127,6 +132,7 @@ logger = logging.getLogger("main")
 app = FastAPI()
 app.include_router(admin_router)
 app.include_router(public_router)
+app.include_router(public_router, prefix="/api", include_in_schema=False)
 _last_app_up: bool | None = None
 _platega_client: httpx.AsyncClient | None = None
 _platega_notify_last: dict[str, float] = {}
@@ -1479,3 +1485,35 @@ async def robokassa_success():
 @app.get("/robokassa/fail")
 async def robokassa_fail():
     return "<html><body><script>window.location.href='/'</script></body></html>"
+
+@app.get("/healthz", include_in_schema=False)
+async def healthcheck():
+    return {"status": "ok"}
+
+
+@app.get("/mini-app-config.js", include_in_schema=False)
+async def mini_app_config():
+    public_config = {
+        "miniAppLink": TG_MINI_APP_LINK,
+        "channelUrl": TG_CHANNEL_URL,
+        "supportUrl": TG_SUPPORT_URL,
+    }
+    return Response(
+        "window.moreStarsConfig = " + json.dumps(public_config) + ";",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/tonconnect-manifest.json", include_in_schema=False)
+async def tonconnect_manifest():
+    if not MINI_APP_URL:
+        raise HTTPException(status_code=503, detail="MINI_APP_URL is not configured")
+    base_url = MINI_APP_URL.rstrip("/")
+    return {"url": base_url, "name": "More Stars", "iconUrl": f"{base_url}/icon.png"}
+
+
+frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
+if frontend_dir.is_dir():
+    # Register last so existing backend routes take precedence.
+    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="mini_app")

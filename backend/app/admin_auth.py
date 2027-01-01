@@ -9,6 +9,8 @@ from .config import ADMIN_CHAT_IDS, ADMIN_OTP_TTL_MIN
 from .schemas import AdminOtpVerify
 from .utils import now_msk
 
+_otp_attempts = 0
+_MAX_OTP_ATTEMPTS = 5
 _otp_code: str | None = None
 _otp_expires_at: datetime | None = None
 _sessions: dict[str, datetime] = {}
@@ -33,7 +35,8 @@ def set_session() -> str:
 
 
 async def send_otp() -> None:
-    global _otp_code, _otp_expires_at
+    global _otp_code, _otp_expires_at, _otp_attempts
+    _otp_attempts = 0
     _otp_code = f"{secrets.randbelow(1000000):06d}"
     _otp_expires_at = now_msk() + timedelta(minutes=ADMIN_OTP_TTL_MIN)
     await notify_admin(
@@ -59,13 +62,19 @@ async def otp_request() -> dict:
 
 
 async def otp_verify(payload: AdminOtpVerify) -> JSONResponse:
+    global _otp_code, _otp_expires_at, _otp_attempts
     if not _otp_code or not _otp_expires_at:
         raise HTTPException(status_code=400, detail="OTP not requested")
     if _otp_expires_at <= now_msk():
         raise HTTPException(status_code=400, detail="OTP expired")
+    if _otp_attempts >= _MAX_OTP_ATTEMPTS:
+        raise HTTPException(status_code=429, detail="Too many attempts; wait for the code to expire")
     if payload.code.strip() != _otp_code:
+        _otp_attempts += 1
         raise HTTPException(status_code=400, detail="Invalid code")
 
+    _otp_code = None
+    _otp_expires_at = None
     session_token = set_session()
     response = JSONResponse({"status": "ok"})
     response.set_cookie(

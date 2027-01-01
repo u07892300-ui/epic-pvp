@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/requirements.txt
+!backend/bot.py
+!backend/app/
+!backend/app/**
+!frontend/
+!frontend/**
+**/.git*
+**/.env*
+**/__pycache__/
+**/*.session*
+**/fragment_cookies.json

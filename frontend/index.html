@@ -542,7 +542,7 @@
       Откройте приложение в Telegram, чтобы продолжить
     </div>
 
-    <a href="https://t.me/more_stars_bot/app?startapp=1" class="btn" style="text-decoration:none;">
+    <a data-mini-app-link class="btn" style="text-decoration:none;">
       Открыть в Telegram
     </a>
   </div>
@@ -595,7 +595,7 @@
           <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
             Откройте приложение в Telegram, чтобы продолжить
           </div>
-          <a href="https://t.me/more_stars_bot/app?startapp=1" class="btn" style="text-decoration:none;">
+          <a data-mini-app-link class="btn" style="text-decoration:none;">
             Открыть в Telegram
           </a>
         </div>
@@ -680,7 +680,7 @@
       <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
         Откройте приложение в Telegram, чтобы продолжить
       </div>
-      <a href="https://t.me/more_stars_bot/app?startapp=1" class="btn" style="text-decoration:none;">
+      <a data-mini-app-link class="btn" style="text-decoration:none;">
         Открыть в Telegram
       </a>
     </div>
@@ -867,7 +867,7 @@
           <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
             Откройте приложение в Telegram, чтобы продолжить
           </div>
-          <a href="https://t.me/more_stars_bot/app?startapp=1" class="btn" style="text-decoration:none;">
+          <a data-mini-app-link class="btn" style="text-decoration:none;">
             Открыть в Telegram
           </a>
         </div>
@@ -930,7 +930,14 @@
   </nav>
 </div>
 <script src="/js/tonconnect-ui.min.js"></script>
+<script src="/mini-app-config.js"></script>
 <script>
+
+const publicConfig = window.moreStarsConfig || {};
+const miniAppLink = publicConfig.miniAppLink || "https://t.me/more_stars_bot/app";
+document.querySelectorAll("[data-mini-app-link]").forEach(link => {
+  link.href = `${miniAppLink}?startapp=1`;
+});
 
 // Данные о покупке
 let currentPurchase = {
@@ -1722,13 +1729,17 @@ document.getElementById("go-shop").addEventListener("click", () => {
 });
 
 // Кнопка обратной связи
-document.getElementById("contact-support").addEventListener("click", () => {
-  // Можно открыть Telegram-чат с ботом или ссылку на поддержку
-  window.open("https://t.me/more_stars_support", "_blank");
-});
-document.getElementById("contact-channel").addEventListener("click", () => {
-  window.open("https://t.me/more_stars_channel", "_blank");
-});
+for (const [id, url] of [
+  ["contact-support", publicConfig.supportUrl],
+  ["contact-channel", publicConfig.channelUrl],
+]) {
+  const button = document.getElementById(id);
+  if (!url) {
+    button.style.display = "none";
+  } else {
+    button.addEventListener("click", () => window.open(url, "_blank", "noopener"));
+  }
+}
 const refInfoModal = document.getElementById("ref-info-modal");
 document.getElementById("ref-info-btn").addEventListener("click", () => {
   refInfoModal.classList.add("open");
@@ -2204,7 +2215,7 @@ function setUserFromTelegram(){
         uname.textContent=user.username?`@${user.username}`:(user.first_name||'User');
         uid.textContent=user.id||'';
         const refCode = `ref_${user.id}`;
-        const fullRef=`https://t.me/more_stars_bot/app?startapp=${refCode}`;
+        const fullRef=`${miniAppLink}?startapp=${refCode}`;
         ref.textContent=formatRefLink(fullRef);
         ref.title=fullRef;
         ref.href=fullRef;
