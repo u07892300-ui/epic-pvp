@@ -1468,6 +1468,7 @@ async def robokassa_fail():
     return "<html><body><script>window.location.href='/'</script></body></html>"
 
 @app.get("/healthz", include_in_schema=False)
+@app.get("/api/healthz", include_in_schema=False)
 async def healthcheck():
     return {"status": "ok"}
 

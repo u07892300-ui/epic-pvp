@@ -271,7 +271,10 @@ def test_three_variable_startup_with_synthetic_telegram(db, monkeypatch):
         monkeypatch.setattr(main, name, idle)
 
     with TestClient(main.app, base_url="https://fixture.up.railway.app") as client:
-        assert client.get("/healthz").json() == {"status": "ok"}
+        for path in ("/healthz", "/api/healthz"):
+            health = client.get(path)
+            assert health.status_code == 200
+            assert health.json() == {"status": "ok"}
         assert "https://t.me/my_fixture_bot/app" in client.get("/mini-app-config.js").text
         assert client.get("/tonconnect-manifest.json").json()["url"] == "https://fixture.up.railway.app"
         caps = client.get("/api/settings/public").json()["payment_capabilities"]

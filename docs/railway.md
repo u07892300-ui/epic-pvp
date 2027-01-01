@@ -72,7 +72,15 @@ Payment နဲ့ Stars/Gift delivery စလုပ်ဖို့ provider crede
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-6. Deploy logs အဆင်ပြေပြီး `https://YOUR-APP.up.railway.app/healthz` က `{"status":"ok"}` ပြန်တာ စစ်ပါ။ App စတင်ချိန်မှာ database schema ကို ပြင်ဆင်ပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:057709fba5bd50d9071a6dade7bf7e52e263110826fa990f535abb369eea68f6 -->
+
+6. Deployment အသစ်မှာ `https://YOUR-APP.up.railway.app/healthz` က HTTP `200` နဲ့ `{"status":"ok"}` ပြန်တာ စစ်ပါ။ App စတင်ချိန်မှာ database schema ကို ပြင်ဆင်ပါတယ်။
+
+Healthcheck logs မှာ `/api/healthz` ကို စစ်ပြီး HTTP `404` ပြနေလျှင် Railway service settings ရဲ့ HTTP healthcheck path ကို `/healthz` ပြောင်းပြီး deploy အသစ်လုပ်ပါ။ Repo ရဲ့ `railway.toml` က `/healthz` ကို သတ်မှတ်ထားပါတယ်။ ပြင်ဆင်ပြီးသား branch မှာ `/api/healthz` ကိုလည်း လက်ခံပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:cb3e598abaca07281b011e8fae4433d33af13d0e7934c19139d68c3ffef44556 -->
