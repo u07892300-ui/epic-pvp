@@ -25,6 +25,36 @@ def db():
     session.close()
 
 
+def test_pending_order_sync_skips_completed_stars_and_keeps_review_orders_untouched(db, monkeypatch):
+    user_id = "sync-fixture-" + uuid.uuid4().hex
+    orders = {
+        status: Order(order_id=f"{user_id}-{status}", user_id=user_id, product_type="stars",
+                      status="paid", fragment_status=status)
+        for status in (None, "submitted", "success", "review")
+    }
+    for row in orders.values():
+        db.add(row)
+    db.commit()
+    handled = []
+
+    async def fulfill(order, session):
+        if order.user_id == user_id:
+            handled.append(order.order_id)
+
+    monkeypatch.setattr(main, "_fulfill_order_if_needed", fulfill)
+    try:
+        # SQL NOT IN does not include NULL results unless the caller also checks IS NULL.
+        result = db.query(Order).filter_by(user_id=user_id).filter(
+            Order.fragment_status.notin_(("success", "review")),
+        ).all()
+        assert [row.order_id for row in result] == [orders["submitted"].order_id]
+        asyncio.run(main._sync_pending_orders())
+        assert set(handled) == {orders[None].order_id, orders["submitted"].order_id}
+    finally:
+        db.query(Order).filter_by(user_id=user_id).delete()
+        db.commit()
+
+
 def test_promo_reservation_redeems_only_once(db):
     suffix = uuid.uuid4().hex
     code = "TEST" + suffix.upper()

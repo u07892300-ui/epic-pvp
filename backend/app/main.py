@@ -1640,7 +1640,15 @@ async def tonconnect_manifest():
     return {"url": base_url, "name": "Osamu Topup", "iconUrl": f"{base_url}/icon.png"}
 
 
+class MiniAppStaticFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if path in (".", "index.html", "js/locales.js", "js/mmk-profile.js"):
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 frontend_dir = Path(__file__).resolve().parents[2] / "frontend"
 if frontend_dir.is_dir():
     # Register last so existing backend routes take precedence.
-    app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="mini_app")
+    app.mount("/", MiniAppStaticFiles(directory=frontend_dir, html=True), name="mini_app")

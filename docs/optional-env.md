@@ -25,7 +25,13 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 
 <!-- coderabbit-ai-generated-section:v1:788099e611e71ae5127d9c394c905a14fb45618e469781ee944965f756410fb4 -->
 
-- **Railway:** `TON_WALLET_MNEMONICS` နှင့် `TON_WALLET_ADDRESS` ကို တူညီသော mainnet owner wallet အတွက် ဖြည့်ပါ။ Wallet version v2r1–v4r2 ကို address နဲ့ တိုက်စစ်ရွေးပါတယ်။ v5 နှင့် အခြား version များကို လက်ရှိ မပံ့ပိုးပါ။ Owner wallet မှာ TON နှင့် network fee လုံလောက်အောင် ထားပါ။ `TONCENTER_BASE_URL` ကို ပြောင်းသုံးလျှင် mainnet v3 `walletStates` နှင့် `transactionsByMessage` လိုပါတယ်။ App replica တစ်ခုထားပြီး Owner Store controls မှာ checkout နှင့် TON Wallet ကို ဖွင့်ထားပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ce778a751ea5112e945437f94d7d24449afa49e05af63f27d635b8d00e1d830f -->
+
+- **Railway:** `TON_WALLET_MNEMONICS` နဲ့ `TON_WALLET_ADDRESS` ကို တူညီတဲ့ mainnet owner wallet အတွက် ဖြည့်ပါ။ App က ပုံမှန် v2r1–v4r2 နဲ့ W5 (v5r1) address တွေကို mnemonic နဲ့ တိုက်စစ်ပါတယ်။ @walt သုံးရင် recovery phrase ရှိတဲ့ **DeFi Account** ရဲ့ address ကို သုံးပါ။ Owner wallet မှာ TON နဲ့ network fee လုံလောက်အောင် ထားပါ။ Custom `TONCENTER_BASE_URL` သုံးရင် TON Center v2 (W5 ပို့ရန်) နဲ့ v3 (အတည်ပြုရန်) ကို ပံ့ပိုးတဲ့ base URL သုံးပါ။ App replica တစ်ခုထားပြီး Owner Panel → Store controls မှာ **Accept new orders** နဲ့ **TON Wallet payments** ကို ဖွင့်ထားပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - **လွှဲမှုကို စစ်ရန်:** TON ကို owner wallet မှ ပို့ပြီး chain မှာ အတည်ပြုမှ **Sent** ပြပါတယ်။ **Queued** ဖြစ်နေစဉ်သာ Owner က **Cancel and refund** နဲ့ MMK ပြန်ထည့်နိုင်ပါတယ်။ **Needs review** ဆိုရင် မှတ်တမ်းထဲက reference၊ wallet နဲ့ ပမာဏကို blockchain မှာ စစ်ပါ။ မသေချာတဲ့ အော်ဒါကို app က ထပ်မလွှဲပါ။

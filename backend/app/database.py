@@ -62,6 +62,13 @@ def filter_document(expression):
     if operator is op.ilike_op:
         pattern = "".join(".*" if c == "%" else "." if c == "_" else re.escape(c) for c in value)
         return {field: {"$regex": "^" + pattern + "$", "$options": "is"}}
+    if operator is op.not_in_op:
+        if not value:
+            return {}
+        if None in value:
+            return {field: {"$in": []}}
+        # Unlike SQL NOT IN, MongoDB $nin alone also matches missing fields.
+        return {field: {"$nin": [*value, None]}}
     comparisons = {op.lt: "$lt", op.le: "$lte", op.gt: "$gt", op.ge: "$gte", op.in_op: "$in"}
     return {field: {comparisons[operator]: value}}
 

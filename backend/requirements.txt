@@ -8,6 +8,7 @@ httpx
 python-dotenv
 tonsdk
 TonTools
+tonutils==2.5.1
 pytest
 pyrofork
 

@@ -12,6 +12,9 @@ from TonTools import TonCenterClient, Wallet
 from tonsdk.contract.wallet import Wallets, WalletVersionEnum
 from tonsdk.crypto.exceptions import InvalidMnemonicsError
 from tonsdk.utils import from_nano
+from ton_core import NetworkGlobalID
+from tonutils.clients import ToncenterClient as W5ToncenterClient
+from tonutils.contracts import WalletV5R1
 
 from .database import SessionLocal
 from .models import Order
@@ -79,24 +82,36 @@ def _get_mnemonics() -> list[str]:
 
 def _wallet_version(mnemonics: list[str]) -> str:
     if not uses_ton_wallet_settings():
-        return FRAGMENT_WALLET_VERSION
+        return WalletVersionEnum(FRAGMENT_WALLET_VERSION).value
     address = mainnet_address(owner_wallet_address_setting())
     return _match_wallet_version(tuple(mnemonics), address)
 
 
 @lru_cache(maxsize=1)
 def _match_wallet_version(mnemonics: tuple[str, ...], address: str) -> str:
-    # Only versions supported by the installed TON sending library are considered.
+    words = list(mnemonics)
     for version in (WalletVersionEnum.v2r1, WalletVersionEnum.v2r2,
                     WalletVersionEnum.v3r1, WalletVersionEnum.v3r2,
                     WalletVersionEnum.v4r1, WalletVersionEnum.v4r2):
         try:
-            _, _, _, wallet = Wallets.from_mnemonics(list(mnemonics), version, workchain=0)
-        except InvalidMnemonicsError as exc:
-            raise ValueError("Invalid owner wallet mnemonic") from exc
+            _, _, _, wallet = Wallets.from_mnemonics(words, version, workchain=0)
+        except InvalidMnemonicsError:
+            break  # W5 also accepts supported multichain mnemonics.
         if mainnet_address(wallet.address.to_string(False)) == address:
             return version.value
+    try:
+        wallet, _, _, _ = WalletV5R1.from_mnemonic(_w5_client(), words)
+    except ValueError:
+        raise ValueError("Invalid owner wallet mnemonic") from None
+    if wallet.address.to_str(is_user_friendly=False) == address:
+        return "v5r1"
     raise ValueError("Wallet address does not match a supported version of this mnemonic")
+
+
+def _w5_client() -> W5ToncenterClient:
+    base_url = f"{TONCENTER_BASE_URL.rstrip('/')}/api/v2" if TONCENTER_BASE_URL else None
+    return W5ToncenterClient(NetworkGlobalID.MAINNET, api_key=TONCENTER_API_KEY,
+                             base_url=base_url, retry_policy=None)
 
 
 def _wallet_testnet() -> bool:
@@ -108,6 +123,9 @@ def _wallet_send_mode() -> int:
 
 
 def _get_public_key_hex(mnemonics: list[str], version: str) -> str:
+    if version == "v5r1":
+        _, public_key, _, _ = WalletV5R1.from_mnemonic(_w5_client(), mnemonics)
+        return public_key.as_hex
     _, pub_k, _, _ = Wallets.from_mnemonics(
         mnemonics=mnemonics,
         version=getattr(WalletVersionEnum, version),
@@ -123,10 +141,16 @@ def validate_fragment_funding_wallet(receiving_address: str) -> None:
         raise ValueError("Stars wallet checkout requires separate network fees")
     try:
         mnemonics = _get_mnemonics()
-        _, _, _, wallet = Wallets.from_mnemonics(mnemonics, WalletVersionEnum(_wallet_version(mnemonics)), workchain=0)
+        version = _wallet_version(mnemonics)
+        if uses_ton_wallet_settings():
+            # Version detection already verified the address derived from the mnemonic.
+            address = mainnet_address(owner_wallet_address_setting())
+        else:
+            _, _, _, wallet = Wallets.from_mnemonics(mnemonics, WalletVersionEnum(version), workchain=0)
+            address = mainnet_address(wallet.address.to_string(False))
     except InvalidMnemonicsError as exc:
         raise ValueError("Invalid Fragment funding wallet setup") from exc
-    if mainnet_address(wallet.address.to_string(False)) != receiving_address:
+    if address != receiving_address:
         raise ValueError("Owner receiving wallet must match the Fragment funding wallet")
 
 
@@ -257,6 +281,16 @@ async def _send_ton(
     amount: int,
     payload: str,
 ) -> bool:
+    version = _wallet_version(mnemonics)
+    if version == "v5r1":
+        client = _w5_client()
+        wallet, _, _, _ = WalletV5R1.from_mnemonic(client, mnemonics)
+        async with client:
+            # W5 requires flag +2 for external transfers. Flag +1 pays fees
+            # separately, so the recipient gets the exact purchased amount.
+            await wallet.transfer(destination=destination_address, amount=amount, body=payload, send_mode=3)
+        return True  # Broadcast accepted; the worker still checks finality.
+
     client_kwargs = {}
     if TONCENTER_BASE_URL:
         client_kwargs["base_url"] = TONCENTER_BASE_URL
@@ -268,7 +302,7 @@ async def _send_ton(
             provider = TonCenterClient(testnet=_wallet_testnet(), key=TONCENTER_API_KEY, **client_kwargs)
         except TypeError:
             provider = TonCenterClient(testnet=_wallet_testnet(), **client_kwargs)
-    wallet = Wallet(mnemonics=mnemonics, version=_wallet_version(mnemonics), provider=provider)
+    wallet = Wallet(mnemonics=mnemonics, version=version, provider=provider)
 
     ton_amount = from_nano(amount, "ton")
     clean_payload = payload.replace("\n", " ")

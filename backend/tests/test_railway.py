@@ -54,7 +54,13 @@ def test_railway_serves_mini_app_and_api_on_same_origin(monkeypatch):
     assert client.get("/orders/history").status_code == 401
     assert client.get("/api/raffle/prize/preview", params={"url": "invalid"}).status_code == 400
     if (Path(__file__).resolve().parents[2] / "frontend").is_dir():
-        assert "/mini-app-config.js" in client.get("/").text
+        index = client.get("/")
+        assert "/mini-app-config.js" in index.text
+        assert index.headers["cache-control"] == "no-cache"
+        for script in ("locales", "mmk-profile"):
+            url = f"/js/{script}.js?v=mmk-w5"
+            assert url in index.text
+            assert client.get(url).headers["cache-control"] == "no-cache"
         assert client.get("/icon.png").status_code == 200
 
 
