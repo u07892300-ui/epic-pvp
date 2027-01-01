@@ -8,7 +8,7 @@ from pydantic import UUID4, BaseModel, ConfigDict, Field, StringConstraints
 from .. import admin_auth, config
 from ..database import SessionLocal
 from ..mmk_ledger import MAX_MMK, MMK_PER_TON, InsufficientBalance, LedgerConflict, MmkLedger
-from ..mmk_payout import funding_address
+from ..mmk_payout import FundingWalletUnavailable, funding_address
 from ..store_controls import read_store_controls
 from ..telegram_initdata import verified_mini_app_user_id
 from ..ton_checkout import mainnet_address
@@ -74,10 +74,19 @@ def mmk_balance(request: Request):
     user_id = _buyer(request)
     with SessionLocal() as session:
         result = _view(MmkLedger(session.database), user_id)
-        try:
-            result["purchase_available"] = bool(_enabled(session) and funding_address())
-        except (ValueError, RuntimeError):
-            result["purchase_available"] = False
+        issue = None
+        if not _enabled(session):
+            issue = "store_disabled"
+        else:
+            try:
+                funding_address()
+            except FundingWalletUnavailable as exc:
+                issue = exc.code
+            except (ValueError, RuntimeError):
+                issue = "wallet_configuration_invalid"
+        result["purchase_available"] = issue is None
+        if issue and user_id == config.TG_OWNER_ID:
+            result["purchase_unavailable_reason"] = issue
     return _no_store(result)
 
 

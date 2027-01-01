@@ -91,6 +91,27 @@ def test_mmk_requires_signed_buyer_and_verified_owner(ledger, monkeypatch):
     assert owner.post(f"/admin/mmk/{BUYER}/adjust", json=debit).json()["balance_mmk"] == 2150
 
 
+def test_only_verified_owner_sees_why_ton_checkout_is_disabled(ledger, monkeypatch):
+    monkeypatch.setattr(config, "BOT_TOKEN", TOKEN)
+    monkeypatch.setattr(config, "TG_OWNER_ID", OWNER)
+    monkeypatch.setenv("TON_WALLET_ADDRESS", SENDER)
+    monkeypatch.delenv("TON_WALLET_MNEMONICS", raising=False)
+    monkeypatch.setattr(mmk, "_enabled", lambda session: True)
+    client = TestClient(main.app)
+    owner = {"X-Telegram-Init-Data": signed_init_data(int(OWNER))}
+    buyer = {"X-Telegram-Init-Data": signed_init_data(int(BUYER))}
+
+    owner_view = client.get("/api/mmk", headers=owner).json()
+    assert owner_view["purchase_available"] is False
+    assert owner_view["purchase_unavailable_reason"] == "wallet_mnemonic_missing"
+    buyer_view = client.get("/api/mmk", headers=buyer).json()
+    assert buyer_view["purchase_available"] is False
+    assert "purchase_unavailable_reason" not in buyer_view
+
+    monkeypatch.setattr(mmk, "_enabled", lambda session: False)
+    assert client.get("/api/mmk", headers=owner).json()["purchase_unavailable_reason"] == "store_disabled"
+
+
 def test_payouts_are_reconciled_without_rebroadcasting_after_timeout(ledger, monkeypatch):
     ledger.adjust(BUYER, 4300, "Recorded payment", OWNER, str(uuid4()))
     purchase = ledger.purchase(BUYER, 4300, RECIPIENT, SENDER, str(uuid4()))

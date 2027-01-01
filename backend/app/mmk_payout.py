@@ -1,11 +1,12 @@
 """Send and reconcile MMK-funded TON purchases from the shop wallet."""
 import asyncio
 import logging
+import os
 from datetime import timedelta
 
 from .fragment import send_from_owner_wallet, validate_fragment_funding_wallet
 from .mmk_ledger import MmkLedger
-from .owner_wallet_config import owner_wallet_address_setting
+from .owner_wallet_config import owner_wallet_address_setting, uses_ton_wallet_settings
 from .ton_checkout import (
     active_wallet_balance, find_finalized_transfer, mainnet_address,
     owner_wallet_lock, transfer_comment, wallet_destination,
@@ -16,8 +17,22 @@ logger = logging.getLogger("mmk-payout")
 FEE_RESERVE_NANO = 50_000_000
 
 
+class FundingWalletUnavailable(ValueError):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
 def funding_address() -> str:
-    address = mainnet_address(owner_wallet_address_setting())
+    raw = owner_wallet_address_setting()
+    if not raw:
+        raise FundingWalletUnavailable("wallet_address_missing")
+    try:
+        address = mainnet_address(raw)
+    except ValueError:
+        raise FundingWalletUnavailable("wallet_address_invalid") from None
+    if uses_ton_wallet_settings() and not (os.getenv("TON_WALLET_MNEMONICS") or "").strip():
+        raise FundingWalletUnavailable("wallet_mnemonic_missing")
     validate_fragment_funding_wallet(address)
     return address
 

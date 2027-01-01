@@ -89,7 +89,13 @@
     confirmation.hidden = !draft;
     byId("mmk-status").textContent = notice ? t(notice)
       : !data ? "" : data.pending_purchase ? t("mmk_purchase_pending")
-      : !data.purchase_available ? t("mmk_purchase_unavailable") : !destination ? t("mmk_connect_mainnet") : "";
+      : !data.purchase_available ? t({
+          store_disabled: "mmk_store_disabled",
+          wallet_address_missing: "mmk_wallet_address_missing",
+          wallet_address_invalid: "mmk_wallet_address_invalid",
+          wallet_mnemonic_missing: "mmk_wallet_mnemonic_missing",
+          wallet_configuration_invalid: "mmk_wallet_configuration_invalid",
+        }[data.purchase_unavailable_reason] || "mmk_purchase_unavailable") : !destination ? t("mmk_connect_mainnet") : "";
     renderProgress();
 
     const entries = byId("mmk-entries");
