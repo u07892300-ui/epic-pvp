@@ -19,7 +19,15 @@ Railway မှာ app service တစ်ခုကို run ပြီး သင�
 1. @BotFather မှာ bot အသစ်ဖန်တီးပြီး bot token ကို ယူပါ။ App က bot username ကို Telegram မှ အလိုအလျောက် ယူပါတယ်။
 
 <!-- /coderabbit-ai-generated:v1 -->
-2. Railway project ထဲမှာ GitHub က `epic-pvp` ကို app service အဖြစ် ထည့်ပါ။ ဒီပြင်ဆင်မှုပါတဲ့ branch ကို ရွေးပြီး Root Directory ကို repo root အတိုင်းထားပါ။ Start Command ကို မဖြည့်ပါနဲ့။ Root `Dockerfile` က Railway ပေးတဲ့ `PORT` ကို သုံးပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:97f6ac73edba75bbfa1df0791af4527fa0f053733165a8cb5531ab6f084a3241 -->
+
+2. Railway project ထဲမှာ GitHub က `epic-pvp` ကို app service အဖြစ် ထည့်ပါ။ ဒီပြင်ဆင်မှုပါတဲ့ branch ကို ရွေးပြီး Root Directory ကို repo root အတိုင်းထားပါ။ Root `railway.toml` က Dockerfile နဲ့ Python start command ကို သတ်မှတ်ပြီး Railway ပေးတဲ့ `PORT` ကို သုံးပါတယ်။
+
+`exec: "node": executable file not found` ပေါ်လျှင် service → Settings → Deploy ထဲက Node start command အဟောင်းကို ဖယ်ရှားပါ။ နောက်ဆုံး commit ပါသည့် branch ကို ရွေးပြီး deployment အသစ်လုပ်ပါ။ Deployment details ၏ effective config မှာ repo root `railway.toml` ကို အသုံးပြုထားကြောင်း စစ်ပါ။ Dashboard settings ပေါ်တွင် configuration file က override လုပ်သော်လည်း deployment အဟောင်းကို မပြောင်းပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:f99e2ff8c073dd0d28214e31de700fd4c282b6efda044d7cc4187130cb2260fb -->

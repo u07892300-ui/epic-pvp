@@ -1,10 +1,33 @@
 import asyncio
 import importlib
+import os
+import shlex
+import subprocess
+import tomllib
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from app import admin_auth, config, main
+
+
+def test_railway_start_command_runs_uvicorn_on_the_deployment_port(tmp_path):
+    repo = Path(__file__).resolve().parents[2]
+    config_file = tomllib.loads((repo / "railway.toml").read_text())
+    assert config_file["build"]["builder"] == "DOCKERFILE"
+    command = shlex.split(config_file["deploy"]["startCommand"])
+    uvicorn = tmp_path / "uvicorn"
+    uvicorn.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    uvicorn.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}:/bin"}
+    for port in (None, "4321"):
+        env.pop("PORT", None)
+        if port:
+            env["PORT"] = port
+        result = subprocess.run(command, env=env, check=True, text=True, capture_output=True)
+        assert result.stdout.splitlines() == [
+            "app.main:app", "--host", "0.0.0.0", "--port", port or "8000",
+        ]
 
 
 def test_owner_and_additional_admins(monkeypatch):
