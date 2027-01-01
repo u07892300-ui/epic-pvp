@@ -12,6 +12,7 @@
   let busy = false;
   let reading = false;
   let notice = null;
+  let stale = false;
 
   function wallet() {
     try {
@@ -33,21 +34,63 @@
     return Number.isSafeInteger(value) && value >= 1 && value <= 1000000000 ? value : null;
   }
 
+  function renderProgress() {
+    const entry = data?.entries?.find(item => item.kind === "purchase");
+    const card = byId("mmk-progress");
+    card.hidden = !entry;
+    if (!entry) return;
+
+    const known = ["queued", "submitted", "sent", "review", "refunded"].includes(entry.status);
+    const statusKey = !known ? "unknown" : entry.status === "queued" && entry.waiting_funds ? "funds" : entry.status;
+    byId("mmk-progress-summary").textContent = t(`mmk_progress_${statusKey}`);
+    const states = !known ? ["unknown", "unknown", "unknown"]
+      : entry.status === "refunded" ? ["done", "stopped", "stopped"]
+      : entry.status === "sent" ? ["done", "done", "done"]
+      : entry.status === "review" ? ["done", "attention", "attention"]
+      : ["done", "active", "waiting"];
+    const labels = [
+      entry.status === "refunded" ? "mmk_progress_returned" : "mmk_progress_deducted",
+      "mmk_progress_transfer",
+      "mmk_progress_confirmation",
+    ];
+    byId("mmk-progress-steps").replaceChildren(...labels.map((key, index) => {
+      const step = document.createElement("li");
+      step.dataset.state = states[index];
+      if (states[index] === "active") step.setAttribute("aria-current", "step");
+      const label = document.createElement("span");
+      const state = document.createElement("small");
+      label.textContent = t(key);
+      state.textContent = t(`mmk_progress_state_${states[index]}`);
+      step.append(label, state);
+      return step;
+    }));
+    byId("mmk-progress-amount").textContent = entry.amount_nano ? ton(entry.amount_nano) : "";
+    byId("mmk-progress-address").textContent = entry.destination || "—";
+    byId("mmk-progress-reference").textContent = entry.transfer_ref
+      ? `${t("mmk_progress_reference")}: ${entry.transfer_ref}` : "";
+    const warning = byId("mmk-progress-warning");
+    warning.hidden = !stale;
+    warning.textContent = stale ? t("mmk_progress_stale") : "";
+    byId("mmk-progress-refresh").disabled = reading;
+  }
+
   function render() {
     const destination = wallet();
     const value = spend();
-    byId("mmk-balance").textContent = data ? `${data.balance_mmk.toLocaleString()} MMK` : "—";
+    byId("mmk-balance").textContent = Number.isSafeInteger(data?.balance_mmk)
+      ? `${data.balance_mmk.toLocaleString()} MMK` : "—";
     byId("mmk-rate").textContent = data ? `1 TON = ${data.rate_mmk_per_ton.toLocaleString()} MMK` : "";
     byId("mmk-quote").textContent = data && value
       ? ton(BigInt(value) * 1000000000n / BigInt(data.rate_mmk_per_ton)) : "";
-    button.disabled = busy || !data?.purchase_available || Boolean(data.pending_purchase);
-    confirm.disabled = busy;
+    button.disabled = busy || stale || !data?.purchase_available || Boolean(data.pending_purchase);
+    confirm.disabled = busy || stale;
     if (!busy && draft && (draft.wallet_address !== destination || draft.amount_mmk !== value
                           || !data?.purchase_available || data.pending_purchase)) draft = null;
     confirmation.hidden = !draft;
     byId("mmk-status").textContent = notice ? t(notice)
       : !data ? "" : data.pending_purchase ? t("mmk_purchase_pending")
       : !data.purchase_available ? t("mmk_purchase_unavailable") : !destination ? t("mmk_connect_mainnet") : "";
+    renderProgress();
 
     const entries = byId("mmk-entries");
     entries.replaceChildren(...(data?.entries ?? []).map(entry => {
@@ -74,6 +117,7 @@
   async function load() {
     if (reading || !getAuthHeaders()["X-Telegram-Init-Data"]) return;
     reading = true;
+    byId("mmk-progress-refresh").disabled = true;
     try {
       const response = await fetch("/api/mmk", {headers: getAuthHeaders(), cache: "no-store"});
       if ([401, 403].includes(response.status)) {
@@ -83,9 +127,11 @@
       }
       if (!response.ok) throw new Error("Cannot read balance");
       data = await response.json();
+      stale = false;
       if (notice === "mmk_reopen" || notice === "mmk_balance_load_failed") notice = null;
     } catch (_) {
-      if (!data) notice = "mmk_balance_load_failed";
+      stale = true;
+      if (!notice) notice = "mmk_balance_load_failed";
     } finally {
       reading = false;
       render();
@@ -93,11 +139,12 @@
   }
 
   amount.addEventListener("input", () => { draft = null; notice = null; render(); });
+  byId("mmk-progress-refresh").addEventListener("click", load);
   form.addEventListener("submit", event => {
     event.preventDefault();
     const value = spend();
     const destination = wallet();
-    if (busy || !data?.purchase_available || data.pending_purchase || !value) return;
+    if (busy || stale || !data?.purchase_available || data.pending_purchase || !value) return;
     if (!destination || value > data.balance_mmk) {
       notice = !destination ? "mmk_connect_mainnet" : "mmk_insufficient";
       render();
@@ -114,7 +161,7 @@
   });
 
   confirm.addEventListener("click", async () => {
-    if (!draft || busy || wallet() !== draft.wallet_address) return;
+    if (!draft || busy || stale || wallet() !== draft.wallet_address) return;
     busy = true;
     render();
     try {
@@ -125,7 +172,15 @@
       if (response.ok) {
         const entry = await response.json();
         draft = retry = null;
-        if (data) data.pending_purchase = entry.status === "queued" || entry.status === "submitted" ? entry.id : null;
+        if (data) {
+          data.pending_purchase = entry.status === "queued" || entry.status === "submitted" ? entry.id : null;
+          // An idempotent replay may return an old post-purchase balance.
+          data.balance_mmk = null;
+          stale = true;
+          if (entry.kind === "purchase") {
+            data.entries = [entry, ...data.entries.filter(item => item.id !== entry.id)];
+          }
+        }
         amount.value = "";
         notice = null;
       } else {

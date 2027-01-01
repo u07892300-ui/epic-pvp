@@ -48,7 +48,9 @@ def test_railway_serves_mini_app_and_api_on_same_origin(monkeypatch):
     client = TestClient(main.app)
     assert client.get("/healthz").json() == {"status": "ok"}
     assert "https://t.me/demo_bot/shop" in client.get("/mini-app-config.js").text
-    assert client.get("/tonconnect-manifest.json").json()["iconUrl"] == "https://stars.example/icon.png"
+    manifest = client.get("/tonconnect-manifest.json").json()
+    assert manifest["name"] == "Osamu Topup"
+    assert manifest["iconUrl"] == "https://stars.example/icon.png"
     assert client.get("/orders/history").status_code == 401
     assert client.get("/api/raffle/prize/preview", params={"url": "invalid"}).status_code == 400
     if (Path(__file__).resolve().parents[2] / "frontend").is_dir():

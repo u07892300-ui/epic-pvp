@@ -1636,7 +1636,7 @@ async def tonconnect_manifest():
     if not MINI_APP_URL:
         raise HTTPException(status_code=503, detail="MINI_APP_URL is not configured")
     base_url = MINI_APP_URL.rstrip("/")
-    return {"url": base_url, "name": "More Stars", "iconUrl": f"{base_url}/icon.png"}
+    return {"url": base_url, "name": "Osamu Topup", "iconUrl": f"{base_url}/icon.png"}
 
 
 frontend_dir = Path(__file__).resolve().parents[2] / "frontend"

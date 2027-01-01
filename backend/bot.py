@@ -60,10 +60,10 @@ def build_admin_dispatcher(admin_chat_ids: set[str]):
         link = f"{config.mini_app_link()}?startapp=1"
         rows = [[InlineKeyboardButton(text="Открыть приложение", url=link)]]
         if TG_CHANNEL_URL:
-            rows.append([InlineKeyboardButton(text="Канал More Stars", url=TG_CHANNEL_URL)])
+            rows.append([InlineKeyboardButton(text="Канал Osamu Topup", url=TG_CHANNEL_URL)])
         kb = InlineKeyboardMarkup(inline_keyboard=rows)
         await message.answer(
-            "Привет! Это More Stars.\n"
+            "Привет! Это Osamu Topup.\n"
             "Нажмите кнопку ниже, чтобы открыть приложение.\n"
             "Скидки и промокоды — в нашем телеграм-канале.",
             reply_markup=kb,

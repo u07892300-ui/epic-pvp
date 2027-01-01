@@ -114,6 +114,31 @@ def test_failed_bot_identity_does_not_use_original_bot_link(monkeypatch):
     assert "more_stars_bot" not in response.text
 
 
+def test_bot_start_uses_osamu_brand(monkeypatch):
+    messages = []
+
+    async def ready():
+        return "fixture_bot"
+
+    async def answer(text, **kwargs):
+        messages.append((text, kwargs))
+
+    class Message:
+        text = "/start"
+
+    message = Message()
+    message.answer = answer
+    monkeypatch.setattr(bot, "get_bot", lambda: object())
+    monkeypatch.setattr(bot, "ensure_bot_username", ready)
+    monkeypatch.setattr(bot.config, "mini_app_link", lambda: "https://t.me/fixture_bot/app")
+    monkeypatch.setattr(bot, "TG_CHANNEL_URL", "https://t.me/fixture_channel")
+    dispatcher = bot.build_admin_dispatcher(set())
+    handler = next(item.callback for item in dispatcher.message.handlers if item.callback.__name__ == "cmd_start")
+    asyncio.run(handler(message))
+    assert "Osamu Topup" in messages[0][0]
+    assert messages[0][1]["reply_markup"].inline_keyboard[1][0].text == "Канал Osamu Topup"
+
+
 def test_payment_confirmation_survives_failed_identity_lookup(monkeypatch):
     messages = []
 

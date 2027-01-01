@@ -3,7 +3,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8" />
-  <title>More Stars — Mini App (Dark TWA)</title>
+  <title>Osamu Topup</title>
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
   <link rel="preload" as="image" href="icon-1.png" />
   <script defer src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -15,6 +15,19 @@
     .mmk-form input { width: 100%; }
     .mmk-entries { display: grid; gap: 6px; margin-top: 10px; }
     .mmk-entry { background: #101925; border-radius: 10px; padding: 9px; display: flex; justify-content: space-between; gap: 10px; }
+    .mmk-progress { margin: 18px 0; padding: 16px; border: 1px solid #37617c; border-radius: 16px; background: linear-gradient(145deg, #183247, #101b29); }
+    .mmk-progress-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .mmk-progress-heading strong { color: #fff; font-size: 16px; }
+    .mmk-progress-heading button { width: auto; padding: 8px 12px; font-size: 12px; }
+    .mmk-progress-summary { color: #b4e4ff; font-weight: 700; }
+    .mmk-progress-steps { display: grid; gap: 8px; list-style: none; padding: 0; margin: 12px 0; }
+    .mmk-progress-steps li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #101e2c; }
+    .mmk-progress-steps li[data-state="done"] { color: #a9f1d0; }
+    .mmk-progress-steps li[data-state="active"] { background: #224c68; color: white; }
+    .mmk-progress-steps li[data-state="attention"] { background: #554323; color: #ffe3a5; }
+    .mmk-progress-steps small { text-align: right; color: inherit; opacity: .9; }
+    .mmk-progress-meta { display: grid; gap: 6px; margin-top: 10px; font-size: 12px; color: #bacada; }
+    .mmk-progress-warning { color: #ffe3a5 !important; font-size: 13px; }
     .ton-card { background: linear-gradient(145deg, #152739, #121822 65%); border-color: #315371; padding: 20px; }
     .ton-card-title { display: flex; gap: 10px; align-items: center; color: #f0f7ff; font-weight: 800; font-size: 18px; }
     .ton-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: #183e5a; color: #b4e4ff; }
@@ -659,6 +672,23 @@
         </div>
       </form>
       <p id="mmk-status" role="status" aria-live="polite"></p>
+      <section id="mmk-progress" class="mmk-progress" aria-labelledby="mmk-progress-title" hidden>
+        <div class="mmk-progress-heading">
+          <strong id="mmk-progress-title" data-i18n="mmk_progress_title">TON purchase progress</strong>
+          <button id="mmk-progress-refresh" type="button" class="btn secondary" data-i18n="mmk_progress_refresh">Refresh</button>
+        </div>
+        <div role="status" aria-live="polite">
+          <p id="mmk-progress-summary" class="mmk-progress-summary"></p>
+          <ol id="mmk-progress-steps" class="mmk-progress-steps"></ol>
+          <p id="mmk-progress-warning" class="mmk-progress-warning" hidden></p>
+        </div>
+        <div class="mmk-progress-meta">
+          <span id="mmk-progress-amount"></span>
+          <span data-i18n="mmk_progress_wallet">Receiving wallet</span>
+          <code id="mmk-progress-address" class="ton-address"></code>
+          <span id="mmk-progress-reference"></span>
+        </div>
+      </section>
       <div class="label" data-i18n="mmk_activity">MMK activity</div>
       <div id="mmk-entries" class="mmk-entries"></div>
     </div>
@@ -792,7 +822,7 @@
 </div>
 
     <section id="shop" class="page active">
-      <img src="icon-1.png" alt="More Stars" class="logo" loading="eager" fetchpriority="high" decoding="sync" />
+      <img src="icon-1.png" alt="Osamu Topup" class="logo" loading="eager" fetchpriority="high" decoding="sync" />
       <div id="promo-banner" class="card" style="display:none;">
         <div id="promo-banner-title" style="font-weight:800;margin-bottom:6px;"></div>
         <div id="promo-banner-text" style="color:var(--muted);font-size:13px;"></div>
