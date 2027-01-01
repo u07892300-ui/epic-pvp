@@ -29,6 +29,7 @@ from .config import (
     BOT_TOKEN,
     MSK,
     TG_CHANNEL_URL,
+    TG_OWNER_ID,
     TG_MINI_APP_LINK,
     TG_SUPPORT_URL,
     REFERRAL_PERCENT,
@@ -1468,6 +1469,18 @@ def _include_orders_and_webhooks() -> None:
 
 
 _include_orders_and_webhooks()
+
+
+@app.get("/api/owner/access", include_in_schema=False)
+async def owner_access(request: Request):
+    # This only controls visibility of the link; the panel still requires OTP.
+    init_data = request.headers.get("x-telegram-init-data", "")
+    allowed = bool(
+        TG_OWNER_ID
+        and _verify_telegram_init_data(init_data)
+        and _extract_user_id(init_data) == TG_OWNER_ID
+    )
+    return JSONResponse({"owner": allowed}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/admin/panel", response_class=HTMLResponse)

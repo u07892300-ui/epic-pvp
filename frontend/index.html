@@ -615,6 +615,11 @@
           </div>
         </div>
 
+    <div class="card" id="owner-panel-card" hidden>
+      <div style="font-weight:800;margin-bottom:8px" data-i18n="owner_panel_title">Панель владельца</div>
+      <a href="/admin/panel" class="btn" style="text-decoration:none;" data-i18n="owner_panel_open">Открыть панель</a>
+    </div>
+
     <div class="card">
       <div style="font-weight:800;margin-bottom:8px;" data-i18n="referral_system">Реферальная система</div>
       <div class="label" data-i18n="your_link">Ваша ссылка</div>
@@ -930,6 +935,7 @@
   </nav>
 </div>
 <script src="/js/tonconnect-ui.min.js"></script>
+<script defer src="/js/owner-panel.js"></script>
 <script src="/mini-app-config.js"></script>
 <script>
 
@@ -1055,6 +1061,8 @@ const translations = {
       history_empty: "Здесь будет история операций",
 
       // Profile
+      owner_panel_title: "Панель владельца",
+      owner_panel_open: "Открыть панель",
       username: "Имя пользователя",
       id: "ID",
       language: "Язык",
@@ -1153,6 +1161,8 @@ const translations = {
       history_empty: "History will appear here",
 
       // Profile
+      owner_panel_title: "Owner panel",
+      owner_panel_open: "Open panel",
       username: "Username",
       id: "ID",
       language: "Language",

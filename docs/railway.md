@@ -41,7 +41,15 @@ PostgreSQL service name မတူရင် reference မှာ အဲဒီ serv
 
 Owner နဲ့ additional admins က panel မှာ permission တူပါတယ်။ Owner only permission သို့မဟုတ် admin subscription သီးသန့် မရှိပါ။
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a8f341057c937c68e48c688b9e72772d86e420e165208dac5cb203181c87d097 -->
+
+Owner က Telegram Mini App → Profile → Owner panel ကနေလည်း ဝင်နိုင်ပါတယ်။ အသေးစိတ်နဲ့ panel menu ဥပမာတွေကို [Owner အသုံးပြုရန် လမ်းညွှန်](owner-guide.md) မှာကြည့်ပါ။
+
 1. Owner/admin account တစ်ခုစီက bot ကို private chat မှာ `/start` ပို့ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 2. `https://YOUR-APP.up.railway.app/admin/panel` ကိုဖွင့်ပြီး OTP တောင်းပါ။
 3. Bot ကပို့တဲ့ ၆ လုံးကုဒ်ကို ထည့်ပါ။ ပုံမှန် ၅ မိနစ်အတွင်း တစ်ကြိမ်သုံးနိုင်ပါတယ်။ မှား ၅ ကြိမ်ဆို ကုဒ်သက်တမ်းကုန်တဲ့အထိ စောင့်ရပါတယ်။ Restart/redeploy ဖြစ်ရင် ပြန် login ဝင်ပါ။
 4. Panel ကနေ prices၊ promotions၊ bonuses၊ gifts၊ reports၊ audit နဲ့ raffle ကို စီမံနိုင်ပါတယ်။ Telegram မှာ `/info`၊ `/today`၊ `/report` နဲ့ ကြည့်နိုင်ပြီး `/promo`၊ `/grant`၊ `/broadcast` က စီမံရေး commands တွေပါ။

@@ -8,7 +8,8 @@ def render_admin_panel(authed: bool) -> str:
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Admin Login</title>
   <style>
-    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#0e0f12;color:#e9eef7;margin:0;padding:24px}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;background:#0e0f12;color:#e9eef7;margin:0;padding:12px}
     .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
     .card{width:100%;max-width:420px;background:#15181d;border:1px solid #1f232b;border-radius:16px;padding:20px}
     .btn{display:block;width:100%;padding:12px 14px;border-radius:10px;border:0;background:#2a8bf2;color:#fff;font-weight:700;margin-top:10px;cursor:pointer}
@@ -122,6 +123,19 @@ def render_admin_panel(authed: bool) -> str:
     .chart-title{font-size:13px;color:#9aa3b5;margin-bottom:8px}
     .chart-legend{display:flex;gap:12px;font-size:11px;color:#9aa3b5;margin-top:6px}
     pre{white-space:pre-wrap;word-break:break-word;color:#c9d1e4;font-size:13px}
+    @media(max-width:700px){
+      *,*::before,*::after{box-sizing:border-box}
+      .layout{display:block}
+      .sidebar{padding:12px;border-right:0;border-bottom:1px solid #1f232b}
+      .brand{margin-bottom:0}
+      .nav{flex-direction:row;overflow-x:auto;max-width:100%}
+      .nav a{flex:0 0 auto;white-space:nowrap}
+      .content{padding:12px;min-width:0}
+      .grid,.card{min-width:0}
+      .card[data-page].active{overflow-x:auto}
+      .row{grid-template-columns:1fr}
+      .bar-row{grid-template-columns:80px 1fr 48px;gap:6px}
+    }
   </style>
 </head>
 <body>
