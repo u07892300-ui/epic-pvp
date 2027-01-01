@@ -2,15 +2,31 @@
 
 # Railway မှာ More Stars တင်နည်း
 
-Railway မှာ app service တစ်ခုနဲ့ PostgreSQL service တစ်ခု လိုပါတယ်။ App service က Mini App၊ API၊ admin panel နဲ့ Telegram bot polling ကို အတူ run ပေးပါတယ်။ Plan ရွေးရင် app နဲ့ PostgreSQL နှစ်ခုလုံးကို အဆက်မပြတ် run နိုင်တဲ့ plan ကို ရွေးပါ။ App ကို replica **တစ်ခု** ထားပါ။ OTP/session တွေက process memory ထဲမှာရှိပြီး bot polling နဲ့ background jobs ကို process တစ်ခုကပဲ run ရပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:614d64f8eed8b1ef49402410a327d1246d84e7e8b30eb46b12131fd280c6cd9f -->
+
+Railway မှာ app service တစ်ခုကို run ပြီး သင့် MongoDB Atlas cluster ကို ချိတ်ပါ။ App service က Mini App၊ API၊ admin panel နဲ့ Telegram bot polling ကို အတူ run ပေးပါတယ်။ OTP session နဲ့ polling အတွက် app replica တစ်ခုထားပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## ၁။ Project နဲ့ domain ထည့်ပါ
 
 1. @BotFather မှာ bot အသစ်ဖန်တီးပြီး bot token နဲ့ username ကိုယူပါ။ Mini App short name ကို `app` လို့သုံးနိုင်ပါတယ်။
 2. Railway project ထဲမှာ GitHub က `epic-pvp` ကို app service အဖြစ် ထည့်ပါ။ ဒီပြင်ဆင်မှုပါတဲ့ branch ကို ရွေးပြီး Root Directory ကို repo root အတိုင်းထားပါ။ Start Command ကို မဖြည့်ပါနဲ့။ Root `Dockerfile` က Railway ပေးတဲ့ `PORT` ကို သုံးပါတယ်။
-3. အဲဒီ project/environment ထဲမှာ PostgreSQL ထည့်ပါ။ အောက်က နမူနာမှာ service name က `Postgres` ဖြစ်ပါတယ်။
-4. App service → Settings → Networking မှာ Generate Domain လုပ်ပါ။ PostgreSQL service ကို app က private network ကနေ ချိတ်ပါတယ်။
-5. App service → Variables → Raw Editor မှာ အောက်ကနမူနာကို ကိုယ့်တန်ဖိုးတွေနဲ့ ဖြည့်ပြီး deploy လုပ်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f99e2ff8c073dd0d28214e31de700fd4c282b6efda044d7cc4187130cb2260fb -->
+
+3. Atlas မှာ database user ရဲ့ password ကို အသစ်ပြောင်းပြီး Drivers connection URI ကို ကူးပါ။ Database user ကို ရွေးထားတဲ့ database အတွက် readWrite access ပေးပြီး Atlas Network Access မှာ Railway ရဲ့ outbound IP ကို ခွင့်ပြုပါ။
+4. App service → Settings → Networking မှာ Generate Domain လုပ်ပါ။
+5. App service → Variables မှာ အောက်က နမူနာအတိုင်း ဖြည့်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0356f55a8469e41111f6ef3293d87631ab3c44d60d4fab2728ee396032696f3d -->
 
 ```dotenv
 BOT_TOKEN=YOUR_BOT_TOKEN
@@ -20,14 +36,19 @@ TG_OWNER_ID=YOUR_NUMERIC_TELEGRAM_USER_ID
 ADMIN_CHAT_ID=
 MINI_APP_URL=https://YOUR-APP.up.railway.app
 ALLOW_UNVERIFIED_INITDATA=false
-POSTGRES_HOST=${{Postgres.PGHOST}}
-POSTGRES_PORT=${{Postgres.PGPORT}}
-POSTGRES_USER=${{Postgres.PGUSER}}
-POSTGRES_PASSWORD=${{Postgres.PGPASSWORD}}
-POSTGRES_DB=${{Postgres.PGDATABASE}}
+MONGODB_URI=<Atlas Drivers URI with rotated password>
+MONGODB_DB=more_stars
 ```
 
-PostgreSQL service name မတူရင် reference မှာ အဲဒီ service name ကို အစားထိုးပါ။ `TG_OWNER_ID` က ကိုယ်ပိုင် Telegram account ရဲ့ numeric user ID ပါ။ `@username`၊ bot ID သို့မဟုတ် group ID မဟုတ်ပါ။ Local မှာ `.env.example` ကို template အဖြစ်သုံးပါ။ Railway မှာတော့ secrets တွေကို Variables ထဲမှာပဲ ထားပါ။ `API_AUTH_KEY` က ယုံကြည်ထားတဲ့ server client အတွက်သာ သုံးတဲ့ optional secret ဖြစ်ပြီး Mini App အတွက် မလိုပါ။
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a4baaf289fc554b13f4d478e40603d0e5bd0730128fb5a3ed5af6d21492aea00 -->
+
+`MONGODB_URI` ကို Railway Variables ထဲမှာသာ ထည့်ပါ။ `MONGODB_DB` က app သုံးမယ့် database နာမည်ပါ။ PostgreSQL data အဟောင်းရှိရင် အလိုအလျောက် မရွှေ့ပါ။ `TG_OWNER_ID` မှာ ကိုယ်ပိုင် Telegram account ရဲ့ numeric user ID ထည့်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 6. Deploy logs အဆင်ပြေပြီး `https://YOUR-APP.up.railway.app/healthz` က `{"status":"ok"}` ပြန်တာ စစ်ပါ။ App စတင်ချိန်မှာ database schema ကို ပြင်ဆင်ပါတယ်။
 7. @BotFather မှာ `/newapp` နဲ့ bot ကိုရွေး၊ Web App URL အဖြစ် Railway domain ကိုထည့်ပြီး short name ကို `TG_MINI_APP_SHORT_NAME` နဲ့ တူအောင်ထားပါ။ Bot ဆီ `/start` ပို့ပြီး Open App ခလုတ်ကနေ ဝင်ပါ။ Browser မှာ domain ဖွင့်ရင် စာမျက်နှာကို ကြည့်နိုင်ပေမယ့် ဝယ်ယူမှုကို Telegram ထဲကနေ စမ်းပါ။
@@ -75,7 +96,13 @@ Payment နဲ့ fulfillment credentials မပြည့်စုံရင် a
 
 <!-- coderabbit-ai-generated-section:v1:999af2825619f029f372e366d91ed68d767aada73e0ec9c84402555775bd8902 -->
 
-Host ကနေ ချိတ်နိုင်တဲ့ local PostgreSQL တစ်ခုအရင်ဖွင့်ပါ။ PostgreSQL က local စက်ပေါ်မှာဆို `POSTGRES_HOST=127.0.0.1` လို့သတ်မှတ်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7172b8d75d59a42adfafe116475051b1f6b6c54a8f11aa67ca0fe17b42b1710f -->
+
+Local `.env` မှာ `MONGODB_URI` နဲ့ `MONGODB_DB` ကို ဖြည့်ပါ။ Local MongoDB သုံးရင် transactions ပံ့ပိုးတဲ့ replica set ဖြစ်ရပါမယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 --> Root `.env` ကို `.env.example` ကနေ ကူးပြီး Telegram settings နဲ့ DB host/port/password ကို ဖြည့်ပါ။
 
@@ -89,4 +116,10 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 `http://127.0.0.1:8000/` နဲ့ `/healthz` ကို စစ်ပါ။ Telegram Mini App နဲ့ admin cookie အတွက် HTTPS domain ကို သုံးပါ။ `python -m pytest` နဲ့ backend tests ကို run နိုင်ပါတယ်။
 
-Railway docs: [Dockerfiles](https://docs.railway.com/builds/dockerfiles) · [PostgreSQL](https://docs.railway.com/databases/postgresql) · [Variables](https://docs.railway.com/variables) · [Healthchecks](https://docs.railway.com/deployments/healthchecks)
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9f662b9fe972771ea5f753fdf4c3a7bb32682070f041c3be7f0958947cef3c60 -->
+
+Docs: [MongoDB Atlas network access](https://www.mongodb.com/docs/atlas/security/ip-access-list/) · [Railway Variables](https://docs.railway.com/variables) · [Railway Healthchecks](https://docs.railway.com/deployments/healthchecks)
+
+<!-- /coderabbit-ai-generated:v1 -->

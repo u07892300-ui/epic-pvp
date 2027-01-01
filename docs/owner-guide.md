@@ -39,4 +39,10 @@ Report time က Moscow time ဖြစ်ပါတယ်။ Panel မှာ gift 
 
 ခလုတ်မပေါ်ရင် Telegram ထဲမှ app ကို ပြန်ဖွင့်ပြီး Railway ရဲ့ `TG_OWNER_ID` နဲ့ `BOT_TOKEN` ကို စစ်ပါ။ OTP မရရင် owner account နဲ့ bot ကို private chat မှာ `/start` ပို့ထားကြောင်းနဲ့ deploy logs ကို စစ်ပါ။ Customer တွေကို မျှဝေမီ payment မှ delivery အထိ စမ်းသပ် order နဲ့ အရင်စစ်ပါ။
 
-Database က လက်ရှိ PostgreSQL ဖြစ်သည်။ MongoDB ပြောင်းခြင်းကို မပြီးသေးပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3f4cc7ef766ea1d5971cc52836c34e6d8b49504f1a091fc6c32bc22019d74004 -->
+
+Database က MongoDB ဖြစ်ပါတယ်။ Atlas ချိတ်ဖို့ [Railway setup](railway.md) ကိုကြည့်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->

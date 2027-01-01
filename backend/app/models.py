@@ -194,3 +194,12 @@ class GiftCatalog(Base):
     active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=now_msk)
     updated_at = Column(DateTime(timezone=True), default=now_msk)
+
+
+class AppEvent(Base):
+    __tablename__ = "app_events"
+
+    id = Column(Integer, primary_key=True)
+    event_type = Column(String, nullable=False)
+    user_id = Column(String, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=now_msk)

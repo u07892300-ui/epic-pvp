@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
-from sqlalchemy import desc, func, or_, text
+from sqlalchemy import or_
 
 from .. import admin_auth
 from ..audit import format_audit_line_with_user, format_gift_audit_line_with_user
@@ -24,7 +24,7 @@ from ..crypto import get_moex_usdrub_rate, get_usdtrub_rate
 from ..database import SessionLocal
 from ..money import round_money
 from ..models import AdminSetting, BonusClaim, BonusGrant, Order, PromoCode, User, GiftCatalog
-from ..raffle_utils import raffle_period
+from ..raffle_utils import raffle_period, raffle_totals
 from ..schemas import (
     AdminBonusBulkPayload,
     AdminBonusClaimPayload,
@@ -473,12 +473,7 @@ async def admin_analytics(request: Request):
             by_provider[key] = by_provider.get(key, 0) + 1
             revenue_by_provider[key] = round(revenue_by_provider.get(key, 0) + (o.amount_rub or 0), 2)
             paid_by_provider[key] = paid_by_provider.get(key, 0) + 1
-        created_rows = (
-            db.query(Order.payment_provider, func.count())
-            .filter(Order.timestamp >= start, Order.timestamp < end)
-            .group_by(Order.payment_provider)
-            .all()
-        )
+        created_rows = db.query(Order).filter(Order.timestamp >= start, Order.timestamp < end).grouped("payment_provider")
         for provider, cnt in created_rows:
             key = provider or "unknown"
             created_by_provider[key] = int(cnt)
@@ -490,69 +485,18 @@ async def admin_analytics(request: Request):
 
         conversion = round((len(paid_orders) / created_orders * 100), 2) if created_orders else 0.0
 
-        opens = (
-            db.execute(
-                text(
-                    "SELECT COUNT(*) FROM app_events WHERE event_type = 'open' AND created_at >= :start AND created_at < :end"
-                ),
-                {"start": start, "end": end},
-            ).scalar()
-            or 0
-        )
-        opens_unique = (
-            db.execute(
-                text(
-                    "SELECT COUNT(DISTINCT user_id) FROM app_events WHERE event_type = 'open' AND user_id IS NOT NULL AND created_at >= :start AND created_at < :end"
-                ),
-                {"start": start, "end": end},
-            ).scalar()
-            or 0
-        )
-        selects = (
-            db.execute(
-                text(
-                    "SELECT COUNT(*) FROM app_events WHERE event_type LIKE 'select_%' AND created_at >= :start AND created_at < :end"
-                ),
-                {"start": start, "end": end},
-            ).scalar()
-            or 0
-        )
-        selects_unique = (
-            db.execute(
-                text(
-                    "SELECT COUNT(DISTINCT user_id) FROM app_events WHERE event_type LIKE 'select_%' AND user_id IS NOT NULL AND created_at >= :start AND created_at < :end"
-                ),
-                {"start": start, "end": end},
-            ).scalar()
-            or 0
-        )
-
-        paid_users_unique = (
-            db.query(func.count(func.distinct(Order.user_id)))
-            .filter(
-                Order.status == "paid",
-                Order.timestamp >= start,
-                Order.timestamp < end,
-            )
-            .scalar()
-            or 0
-        )
+        opens, opens_unique = db.event_counts("open", start, end)
+        selects, selects_unique = db.event_counts({"$regex": "^select."}, start, end)
+        paid_users_unique = len({order.user_id for order in paid_orders if order.user_id is not None})
 
         open_to_select = round((selects_unique / opens_unique * 100), 2) if opens_unique else 0.0
         select_to_paid = round((paid_users_unique / selects_unique * 100), 2) if selects_unique else 0.0
         open_to_created = round((created_orders / opens * 100), 2) if opens else 0.0
 
-        top_users = (
-            db.query(Order.user_id, func.sum(Order.amount_rub).label("total"))
-            .filter(Order.status == "paid", Order.timestamp >= start, Order.timestamp < end)
-            .group_by(Order.user_id)
-            .order_by(desc(func.sum(Order.amount_rub)))
-            .limit(10)
-            .all()
-        )
+        top_users = paid_orders_q.grouped("user_id", sum_field="amount_rub", limit=10)
         top_items = []
         if top_users:
-            ids = [u.user_id for u in top_users]
+            ids = [uid for uid, _ in top_users]
             users = db.query(User).filter(User.user_id.in_(ids)).all()
             user_map = {}
             for u in users:
@@ -863,27 +807,9 @@ async def admin_raffle_recalc(request: Request):
     try:
         now = now_msk()
         period_start, period_end = raffle_period(now)
-        totals = (
-            db.query(
-                Order.user_id.label("user_id"),
-                func.sum(Order.quantity).label("total"),
-            )
-            .filter(
-                Order.status == "paid",
-                Order.product_type == "stars",
-                Order.timestamp >= period_start,
-                Order.timestamp < period_end,
-            )
-            .group_by(Order.user_id)
-            .subquery()
-        )
-        top_rows = (
-            db.query(totals.c.user_id, totals.c.total)
-            .order_by(desc(totals.c.total))
-            .limit(10)
-            .all()
-        )
-        total_all = db.query(func.sum(totals.c.total)).scalar() or 0
+        top_rows = raffle_totals(db, period_start, period_end)
+        total_all = sum(row.total for row in top_rows)
+        top_rows = top_rows[:10]
         items = []
         for row in top_rows:
             total = int(row.total or 0)
@@ -912,22 +838,8 @@ async def admin_raffle_summary(request: Request):
     try:
         now = now_msk()
         period_start, period_end = raffle_period(now)
-        totals = (
-            db.query(
-                Order.user_id.label("user_id"),
-                func.sum(Order.quantity).label("total"),
-            )
-            .filter(
-                Order.status == "paid",
-                Order.product_type == "stars",
-                Order.timestamp >= period_start,
-                Order.timestamp < period_end,
-            )
-            .group_by(Order.user_id)
-            .subquery()
-        )
-        all_rows = db.query(totals.c.user_id, totals.c.total).all()
-        total_all = db.query(func.sum(totals.c.total)).scalar() or 0
+        all_rows = raffle_totals(db, period_start, period_end)
+        total_all = sum(row.total for row in all_rows)
         is_draw_day = now.day in (15, 30)
         winner = None
         if is_draw_day and total_all and all_rows:
@@ -947,7 +859,7 @@ async def admin_raffle_summary(request: Request):
         return {
             "period_start": period_start.isoformat(),
             "period_end": period_end.isoformat(),
-            "total_participants": int(db.query(func.count()).select_from(totals).scalar() or 0),
+            "total_participants": len(all_rows),
             "total_stars": int(total_all or 0),
             "draw_day": is_draw_day,
             "winner": winner,
@@ -963,22 +875,8 @@ async def admin_raffle_participants(request: Request, format: str | None = Query
     try:
         now = now_msk()
         period_start, period_end = raffle_period(now)
-        totals = (
-            db.query(
-                Order.user_id.label("user_id"),
-                func.sum(Order.quantity).label("total"),
-            )
-            .filter(
-                Order.status == "paid",
-                Order.product_type == "stars",
-                Order.timestamp >= period_start,
-                Order.timestamp < period_end,
-            )
-            .group_by(Order.user_id)
-            .subquery()
-        )
-        rows = db.query(totals.c.user_id, totals.c.total).order_by(desc(totals.c.total)).all()
-        total_all = db.query(func.sum(totals.c.total)).scalar() or 0
+        rows = raffle_totals(db, period_start, period_end)
+        total_all = sum(row.total for row in rows)
         ids = [r.user_id for r in rows]
         user_map = {}
         if ids:

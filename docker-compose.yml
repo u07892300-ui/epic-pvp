@@ -1,30 +1,13 @@
 services:
-  db:
-    image: postgres:15
-    container_name: more-stars-db
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
-      POSTGRES_DB: ${POSTGRES_DB:-orders_db}
-    volumes:
-      - ./data/postgres:/var/lib/postgresql/data
-      - ./fragment_cookies.json:/app/fragment_cookies.json:ro
-
   backend:
-    build: ./backend
+    build: .
     container_name: more-stars-backend
     restart: unless-stopped
     env_file:
       - ./.env
-    environment:
-      POSTGRES_HOST: db
-      POSTGRES_PORT: "5432"
-    depends_on:
-      - db
     ports:
       - "8000:8000"
     volumes:
-      - ./fragment_cookies.json:/app/fragment_cookies.json:ro
+      - ./fragment_cookies.json:/app/backend/fragment_cookies.json:ro
       - ./sessions:/tmp/pyrofork_sessions
-      - ./morestars.session:/app/morestars.session:ro
+      - ./morestars.session:/app/backend/morestars.session:ro

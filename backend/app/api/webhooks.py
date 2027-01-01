@@ -4,10 +4,9 @@ import json
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse
-from sqlalchemy import text
 
 from ..crypto_pay import verify_signature
-from ..database import engine
+from ..models import PaymentTransaction
 from ..robokassa_service import verify_result_signature
 
 
@@ -111,23 +110,11 @@ def build_webhooks_router(ctx) -> APIRouter:
             if not order:
                 return {"status": "error", "message": "Order not found"}
 
-            with engine.begin() as conn:
-                conn.execute(
-                    text(
-                        """
-                        INSERT INTO payment_transactions
-                        (order_id, provider, provider_txn_id, status, raw_response)
-                        VALUES (:order_id, :provider, :provider_txn_id, :status, :raw_response)
-                        """
-                    ),
-                    {
-                        "order_id": order.order_id,
-                        "provider": "platega_webhook",
-                        "provider_txn_id": transaction_id,
-                        "status": status,
-                        "raw_response": json.dumps(data),
-                    },
-                )
+            db.add(PaymentTransaction(
+                order_id=order.order_id, provider="platega_webhook",
+                provider_txn_id=transaction_id, status=status, raw_response=json.dumps(data),
+            ))
+            db.commit()
 
             if status == "CONFIRMED" and order.status != "paid":
                 order.status = "paid"

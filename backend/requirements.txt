@@ -2,7 +2,7 @@ aiogram
 fastapi
 uvicorn
 sqlalchemy
-psycopg2-binary
+pymongo>=4.10,<5
 pydantic
 httpx
 python-dotenv

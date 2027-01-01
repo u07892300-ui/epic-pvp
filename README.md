@@ -32,7 +32,7 @@ FastAPI backend (backend/app)
   |- Webhooks API    (/webhook/*)
   |- Admin API       (/admin/* + /admin/panel)
   |
-  +--> PostgreSQL (orders/users/promos/bonuses/audit)
+  +--> MongoDB Atlas (orders/users/promos/bonuses/audit)
   +--> Payment providers (Crypto Pay / Platega / TonCenter)
   +--> Delivery providers (Fragment for Stars, Pyrofork for Gifts)
   +--> Telegram Bot notifications (users/admins)
@@ -41,7 +41,7 @@ FastAPI backend (backend/app)
 ## Структура репозитория
 - `backend/` — серверное приложение FastAPI, модели, API, интеграции, фоновые процессы.
 - `frontend/` — Telegram Mini App и статические страницы (`index.html`, `success.html`, `failure.html` и др.).
-- `docker-compose.yml` — локальный запуск PostgreSQL + backend.
+- `docker-compose.yml` — локальный запуск приложения с внешней MongoDB.
 - `.env.example` — пример всех переменных окружения.
 
 ## Поддерживаемые платежные сценарии
@@ -80,7 +80,7 @@ FastAPI backend (backend/app)
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Docker + Docker Compose (рекомендуемый путь);
-- либо Python 3.11+ и PostgreSQL 15+ для локального запуска без контейнеров.
+- Python 3.11+ для запуска без контейнеров; MongoDB Atlas или набор реплик MongoDB для всех вариантов.
 
 ## Быстрый старт (Docker)
 1. Подготовьте переменные:
@@ -91,7 +91,7 @@ cp .env.example .env
 2. Минимально заполните в `.env`:
 - `BOT_TOKEN`
 - `API_AUTH_KEY`
-- PostgreSQL переменные (`POSTGRES_*`)
+- `MONGODB_URI` и `MONGODB_DB` для подключения к MongoDB Atlas.
 - ключи выбранного платежного провайдера (`CRYPTOBOT_TOKEN` или `PLATEGA_*` и т.д.)
 - `MINI_APP_URL`
 
@@ -111,7 +111,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Важно: backend ожидает доступную PostgreSQL и корректный `.env` в корне репозитория.
+Важно: backend требует MongoDB с поддержкой транзакций и настройки подключения в `.env`.
 
 ## Переменные окружения
 Полный список см. в `.env.example`.
@@ -119,7 +119,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 Критичные группы:
 - Telegram/бот: `BOT_TOKEN`, `MINI_APP_URL`
 - авторизация API: `API_AUTH_KEY`, `ALLOW_UNVERIFIED_INITDATA`
-- БД: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_HOST`, `POSTGRES_PORT`
+- БД: `MONGODB_URI`, `MONGODB_DB`.
 - платежи: `CRYPTOBOT_TOKEN`, `PLATEGA_*`, `TONCONNECT_WALLET_ADDRESS`, `TONCENTER_*`
 - бизнес-настройки: `REFERRAL_PERCENT`, `STAR_COST_USD_PER_100`, `STAR_COST_RATE_SOURCE`, `BONUS_MIN_STARS`
 - админ/отчёты: `ADMIN_CHAT_ID`, `ADMIN_REPORT_TIME`, `ADMIN_OTP_*`

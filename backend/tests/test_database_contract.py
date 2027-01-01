@@ -1,0 +1,181 @@
+"""Database contract tests. Run only with a disposable local MongoDB replica set."""
+import asyncio
+import os
+import uuid
+
+import pytest
+
+pytestmark = pytest.mark.skipif(
+    os.environ.get("EPIC_DISPOSABLE_DATABASE") != "1",
+    reason="Requires an explicitly configured disposable MongoDB test database",
+)
+
+from app import main
+from app.database import SessionLocal
+from app.db_init import init_schema
+from app.models import Order, PromoCode, PromoRedemption, PromoReservation
+from app.promo_service import reserve_promo
+
+
+@pytest.fixture
+def db():
+    init_schema()
+    session = SessionLocal()
+    yield session
+    session.close()
+
+
+def test_promo_reservation_redeems_only_once(db):
+    suffix = uuid.uuid4().hex
+    code = "TEST" + suffix.upper()
+    user = "user-" + suffix
+    order_id = "order-" + suffix
+    try:
+        db.add(PromoCode(code=code, percent=10, max_uses=1, uses=0, active=True))
+        db.commit()
+        reservation = reserve_promo(code, user, db)
+        assert reservation is not None
+        assert reserve_promo(code, user, db).id == reservation.id
+        assert reserve_promo(code, "other-" + suffix, db) is None
+        order = Order(order_id=order_id, user_id=user, promo_code=code, promo_redeemed=False)
+        db.add(order)
+        db.commit()
+        main._redeem_promo_if_needed(order, db)
+        main._redeem_promo_if_needed(order, db)
+        assert db.query(PromoCode).filter_by(code=code).one().uses == 1
+        assert db.query(PromoRedemption).filter_by(order_id=order_id).count() == 1
+        assert db.query(PromoReservation).filter_by(code=code).count() == 0
+    finally:
+        db.rollback()
+        db.query(PromoRedemption).filter_by(order_id=order_id).delete()
+        db.query(PromoReservation).filter_by(code=code).delete()
+        db.query(Order).filter_by(order_id=order_id).delete()
+        db.query(PromoCode).filter_by(code=code).delete()
+        db.commit()
+
+
+def test_concurrent_gift_delivery_claim_only_sends_once(db, monkeypatch):
+    order_id = "order-" + uuid.uuid4().hex
+    db.add(Order(order_id=order_id, user_id="test", recipient="1234", product_type="gift",
+                 status="paid", gift_id=1234, gift_status="retry"))
+    db.commit()
+    calls = []
+
+    async def run():
+        started = asyncio.Event()
+        finish = asyncio.Event()
+
+        async def send(**kwargs):
+            calls.append(kwargs)
+            started.set()
+            await finish.wait()
+
+        async def no_notify(*args, **kwargs):
+            pass
+
+        monkeypatch.setattr(main, "send_star_gift", send)
+        monkeypatch.setattr(main, "_safe_send_user_message", no_notify)
+        monkeypatch.setattr(main, "_send_gift_audit_if_needed", no_notify)
+        first, second = SessionLocal(), SessionLocal()
+        try:
+            a = first.query(Order).filter_by(order_id=order_id).one()
+            b = second.query(Order).filter_by(order_id=order_id).one()
+            pending = asyncio.create_task(main._fulfill_order_if_needed(a, first))
+            await asyncio.wait_for(started.wait(), timeout=3)
+            try:
+                await asyncio.wait_for(main._fulfill_order_if_needed(b, second), timeout=3)
+            finally:
+                finish.set()
+                await asyncio.wait_for(pending, timeout=3)
+            await main._fulfill_order_if_needed(a, first)
+        finally:
+            first.close()
+            second.close()
+
+    try:
+        asyncio.run(run())
+        db.expire_all()
+        assert len(calls) == 1
+        saved = db.query(Order).filter_by(order_id=order_id).one()
+        assert saved.gift_status == "success"
+        assert saved.gift_in_progress is False
+    finally:
+        db.rollback()
+        db.query(Order).filter_by(order_id=order_id).delete()
+        db.commit()
+
+
+def test_stale_write_rolls_back_cross_collection_changes(db):
+    from app.database import ConcurrentWrite
+    from app.models import PaymentTransaction
+
+    order_id = "conflict-" + uuid.uuid4().hex
+    db.add(Order(order_id=order_id, status="pending"))
+    db.commit()
+    try:
+        with SessionLocal() as stale, SessionLocal() as winner:
+            previous = stale.query(Order).filter_by(order_id=order_id).one()
+            current = winner.query(Order).filter_by(order_id=order_id).one()
+            current.status = "paid"
+            winner.commit()
+            previous.status = "failed"
+            stale.add(PaymentTransaction(order_id=order_id, provider="test"))
+            with pytest.raises(ConcurrentWrite):
+                stale.commit()
+        assert db.query(Order).filter_by(order_id=order_id).one().status == "paid"
+        assert db.query(PaymentTransaction).filter_by(order_id=order_id).count() == 0
+    finally:
+        db.query(Order).filter_by(order_id=order_id).delete()
+        db.commit()
+
+
+def test_mongo_reports_and_sorting(db):
+    from app.models import AppEvent, GiftCatalog
+    from app.raffle_utils import raffle_totals
+    from app.utils import now_msk
+    from datetime import timedelta
+
+    user_id = uuid.uuid4().hex
+    base = uuid.uuid4().int % (10**15)
+    now = now_msk()
+    start, end = now - timedelta(minutes=1), now + timedelta(minutes=1)
+    db.add(Order(order_id=user_id, user_id=user_id, status="paid", product_type="stars", quantity=55))
+    db.add(AppEvent(event_type=user_id, user_id=user_id))
+    db.add(AppEvent(event_type=user_id, user_id=user_id))
+    db.add(AppEvent(event_type=user_id))
+    db.add(GiftCatalog(gift_id=base, title="last", price_rub=1))
+    db.add(GiftCatalog(gift_id=base + 1, title="first", price_rub=1, sort_order=1))
+    db.commit()
+    try:
+        assert db.event_counts(user_id, start, end) == (3, 1)
+        assert next(row.total for row in raffle_totals(db, start, end) if row.user_id == user_id) == 55
+        rows = db.query(GiftCatalog).filter(GiftCatalog.gift_id.in_([base, base + 1])).order_by(
+            GiftCatalog.sort_order.asc().nulls_last()
+        ).all()
+        assert [row.title for row in rows] == ["first", "last"]
+    finally:
+        db.query(Order).filter_by(order_id=user_id).delete()
+        db.query(AppEvent).filter_by(event_type=user_id).delete()
+        db.query(GiftCatalog).filter(GiftCatalog.gift_id.in_([base, base + 1])).delete()
+        db.commit()
+
+
+def test_public_and_admin_routes_use_mongo(db, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import admin_auth
+    from app.models import AdminSetting
+
+    monkeypatch.setattr(admin_auth, "_sessions", {})
+    token = admin_auth.set_session()
+    # No lifespan: the fixture initializes the DB without starting Telegram.
+    client = TestClient(main.app, base_url="https://example.test")
+    client.cookies.set("admin_otp", token)
+    try:
+        assert client.post("/admin/settings", json={"stars_rate_1": 2.75}).status_code == 200
+        assert client.get("/api/settings/public").json()["stars_rate_1"] == 2.75
+        assert client.post("/api/analytics/visit").status_code == 200
+        assert client.get("/admin/analytics").status_code == 200
+        assert client.get("/api/raffle/summary", params={"user_id": "synthetic-user"}).status_code == 200
+    finally:
+        db.query(AdminSetting).filter_by(key="STARS_RATE_1").delete()
+        db.commit()

@@ -4,18 +4,17 @@ from decimal import Decimal
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlalchemy import desc, func, text
 
 from ..bonus_service import bonus_summary
 from ..config import BOT_TOKEN
 from ..database import SessionLocal
 from ..og_meta import parse_og_meta
 from ..promo_service import load_promo, reserve_promo
-from ..raffle_utils import next_draw_dates, raffle_period
+from ..raffle_utils import next_draw_dates, raffle_period, raffle_totals
 from ..schemas import AnalyticsEventPayload
 from ..settings_store import get_setting, get_setting_float
 from ..telegram_initdata import extract_user_id, verify_telegram_init_data, touch_user_from_initdata
-from ..models import Order, User, GiftCatalog
+from ..models import AppEvent, Order, User, GiftCatalog
 from ..utils import now_msk
 
 logger = logging.getLogger("public_api")
@@ -51,10 +50,7 @@ async def analytics_visit(request: Request, user_id: str | None = Query(default=
         uid = extract_user_id(init_data)
     db = SessionLocal()
     try:
-        db.execute(
-            text("INSERT INTO app_events (event_type, user_id) VALUES (:event_type, :user_id)"),
-            {"event_type": "open", "user_id": uid},
-        )
+        db.add(AppEvent(event_type="open", user_id=uid))
         db.commit()
         return {"status": "ok"}
     finally:
@@ -72,10 +68,7 @@ async def analytics_event(request: Request, payload: AnalyticsEventPayload, user
         raise HTTPException(status_code=400, detail="event_type required")
     db = SessionLocal()
     try:
-        db.execute(
-            text("INSERT INTO app_events (event_type, user_id) VALUES (:event_type, :user_id)"),
-            {"event_type": event_type, "user_id": uid},
-        )
+        db.add(AppEvent(event_type=event_type, user_id=uid))
         db.commit()
         return {"status": "ok"}
     finally:
@@ -198,33 +191,11 @@ async def raffle_summary(user_id: str = Query(...)):
     try:
         now = now_msk()
         period_start, period_end = raffle_period(now)
-        totals = (
-            db.query(
-                Order.user_id.label("user_id"),
-                func.sum(Order.quantity).label("total"),
-            )
-            .filter(
-                Order.status == "paid",
-                Order.product_type == "stars",
-                Order.timestamp >= period_start,
-                Order.timestamp < period_end,
-            )
-            .group_by(Order.user_id)
-            .subquery()
-        )
-
-        top_rows = (
-            db.query(totals.c.user_id, totals.c.total).order_by(desc(totals.c.total)).limit(10).all()
-        )
-        all_rows = db.query(totals.c.user_id, totals.c.total).all()
-
-        user_total = db.query(totals.c.total).filter(totals.c.user_id == user_id).scalar() or 0
-        total_all = db.query(func.sum(totals.c.total)).scalar() or 0
-
-        rank = None
-        if user_total:
-            higher = db.query(func.count()).select_from(totals).filter(totals.c.total > user_total).scalar() or 0
-            rank = int(higher) + 1
+        all_rows = raffle_totals(db, period_start, period_end)
+        top_rows = all_rows[:10]
+        total_all = sum(row.total for row in all_rows)
+        user_total = next((row.total for row in all_rows if row.user_id == user_id), 0)
+        rank = 1 + sum(row.total > user_total for row in all_rows) if user_total else None
 
         ids = {row.user_id for row in top_rows}
         if user_id:
@@ -315,7 +286,7 @@ async def raffle_summary(user_id: str = Query(...)):
             "period_start": period_start.isoformat(),
             "period_end": period_end.isoformat(),
             "winner": winner,
-            "total_participants": int(db.query(func.count()).select_from(totals).scalar() or 0),
+            "total_participants": len(all_rows),
             "total_stars": int(total_all or 0),
         }
     finally:

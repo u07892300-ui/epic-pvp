@@ -42,8 +42,10 @@ def reserve_promo(code: str, user_id: str, db) -> PromoReservation | None:
         return None
     if promo_used_by_user(code, user_id, db):
         return None
+    db.guard_promo_reservation(promo.code)
     existing = get_active_reservation(code, user_id, db)
     if existing:
+        db.rollback()
         return existing
     if promo.max_uses is not None:
         redemptions = db.query(PromoRedemption).filter(PromoRedemption.code == promo.code).count()
@@ -52,6 +54,7 @@ def reserve_promo(code: str, user_id: str, db) -> PromoReservation | None:
             PromoReservation.expires_at > now_msk(),
         ).count()
         if redemptions + reservations >= promo.max_uses:
+            db.rollback()
             return None
 
     expires_at = now_msk() + timedelta(minutes=15)

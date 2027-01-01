@@ -1,8 +1,9 @@
 from datetime import datetime
+from types import SimpleNamespace
 
 from .config import MSK
 from .database import SessionLocal
-from .models import AdminSetting
+from .models import AdminSetting, Order
 
 
 def next_draw_dates(now: datetime) -> list[datetime]:
@@ -49,3 +50,12 @@ def raffle_period(now: datetime) -> tuple[datetime, datetime]:
         db.close()
     return start, end
 
+
+def raffle_totals(db, start, end):
+    return [
+        SimpleNamespace(user_id=user_id, total=total)
+        for user_id, total in db.query(Order).filter(
+            Order.status == "paid", Order.product_type == "stars",
+            Order.timestamp >= start, Order.timestamp < end,
+        ).grouped("user_id", sum_field="quantity")
+    ]

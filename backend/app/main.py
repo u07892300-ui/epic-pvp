@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request, Query, Header, HTTPException
 from fastapi.responses import PlainTextResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text, and_, or_, func, desc
+from sqlalchemy import and_, or_
 from zoneinfo import ZoneInfo
 
 from .config import (
@@ -51,7 +51,7 @@ from .admin_panel import render_admin_panel
 from . import admin_auth
 from .crypto_pay import verify_signature
 from .crypto import convert_rub_to_crypto, convert_to_rub, get_usdtrub_rate, get_moex_usdrub_rate
-from .database import SessionLocal, Base, engine
+from .database import ConcurrentWrite, SessionLocal
 from .db_init import init_schema
 from .money import round_money, to_nano
 from .og_meta import parse_og_meta
@@ -131,6 +131,13 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO").upper())
 logger = logging.getLogger("main")
 
 app = FastAPI()
+
+
+@app.exception_handler(ConcurrentWrite)
+async def conflicting_write(request: Request, exc: ConcurrentWrite):
+    return JSONResponse({"detail": "Data changed; reload and try again"}, status_code=409)
+
+
 app.include_router(admin_router)
 app.include_router(public_router)
 app.include_router(public_router, prefix="/api", include_in_schema=False)
@@ -541,7 +548,7 @@ async def _gift_retry_loop() -> None:
 
 @app.on_event("startup")
 async def _startup_tasks():
-    init_schema(engine=engine, base=Base)
+    init_schema()
     asyncio.create_task(_daily_report_loop())
     asyncio.create_task(_availability_loop())
     asyncio.create_task(_payment_sync_loop())
@@ -566,21 +573,7 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
         if (order.gift_status or "").lower() == "success":
             return
 
-        claim = db.execute(
-            text(
-                """
-                UPDATE orders
-                SET gift_in_progress = TRUE,
-                    gift_attempts = COALESCE(gift_attempts, 0) + 1
-                WHERE order_id = :order_id
-                  AND (gift_in_progress IS NULL OR gift_in_progress = FALSE)
-                  AND (gift_status IS NULL OR gift_status != 'success')
-                """
-            ),
-            {"order_id": order.order_id},
-        )
-        db.commit()
-        if claim.rowcount == 0:
+        if not db.claim_delivery(order, "gift"):
             return
 
         last_error = None
@@ -680,21 +673,7 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
         if (order.premium_status or "").lower() == "success":
             return
 
-        claim = db.execute(
-            text(
-                """
-                UPDATE orders
-                SET premium_in_progress = TRUE,
-                    premium_attempts = COALESCE(premium_attempts, 0) + 1
-                WHERE order_id = :order_id
-                  AND (premium_in_progress IS NULL OR premium_in_progress = FALSE)
-                  AND (premium_status IS NULL OR premium_status != 'success')
-                """
-            ),
-            {"order_id": order.order_id},
-        )
-        db.commit()
-        if claim.rowcount == 0:
+        if not db.claim_delivery(order, "premium"):
             return
 
         delivery_target = order.recipient
@@ -767,21 +746,7 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
     if (order.bonus_stars_applied or 0) == 0 and (order.quantity or 0) >= BONUS_MIN_STARS:
         _reserve_bonus_for_order(order, db)
 
-    claim = db.execute(
-        text(
-            """
-            UPDATE orders
-            SET fragment_in_progress = TRUE,
-                fragment_attempts = COALESCE(fragment_attempts, 0) + 1
-            WHERE order_id = :order_id
-              AND (fragment_in_progress IS NULL OR fragment_in_progress = FALSE)
-              AND (fragment_status IS NULL OR fragment_status != 'success')
-            """
-        ),
-        {"order_id": order.order_id},
-    )
-    db.commit()
-    if claim.rowcount == 0:
+    if not db.claim_delivery(order, "fragment"):
         return
 
     last_error = None
@@ -818,6 +783,7 @@ async def _fulfill_order_if_needed(order: Order, db) -> None:
         logger.exception("[BOT] Failed to send user message")
     order.fragment_in_progress = False
     db.commit()
+    db.refresh(order)
     _consume_bonus(order, db)
     await _send_audit_if_needed(order, db)
 
@@ -1132,25 +1098,17 @@ async def _create_platega_payment_with_method(amount_rub: float, order_id: str, 
         r.raise_for_status()
     resp = r.json()
 
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                """
-                INSERT INTO payment_transactions
-                (order_id, provider, provider_txn_id, status, amount, currency, raw_response)
-                VALUES (:order_id, :provider, :provider_txn_id, :status, :amount, :currency, :raw_response)
-                """
-            ),
-            {
-                "order_id": order_id,
-                "provider": "platega",
-                "provider_txn_id": resp.get("transactionId"),
-                "status": resp.get("status"),
-                "amount": amount_rub,
-                "currency": "RUB",
-                "raw_response": json.dumps(resp),
-            },
-        )
+    with SessionLocal() as db:
+        db.add(PaymentTransaction(
+            order_id=order_id,
+            provider="platega",
+            provider_txn_id=resp.get("transactionId"),
+            status=resp.get("status"),
+            amount=amount_rub,
+            currency="RUB",
+            raw_response=json.dumps(resp),
+        ))
+        db.commit()
 
     return resp
 
@@ -1180,23 +1138,15 @@ async def _get_platega_status(transaction_id: str, order_id: str | None = None) 
         r.raise_for_status()
     resp = r.json()
 
-    with engine.begin() as conn:
-        conn.execute(
-            text(
-                """
-                INSERT INTO payment_transactions
-                (order_id, provider, provider_txn_id, status, raw_response)
-                VALUES (:order_id, :provider, :provider_txn_id, :status, :raw_response)
-                """
-            ),
-            {
-                "order_id": order_id or "",
-                "provider": "platega_status",
-                "provider_txn_id": transaction_id,
-                "status": resp.get("status"),
-                "raw_response": json.dumps(resp),
-            },
-        )
+    with SessionLocal() as db:
+        db.add(PaymentTransaction(
+            order_id=order_id or "",
+            provider="platega_status",
+            provider_txn_id=transaction_id,
+            status=resp.get("status"),
+            raw_response=json.dumps(resp),
+        ))
+        db.commit()
 
     return resp
 
