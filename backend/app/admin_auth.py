@@ -1,4 +1,5 @@
 import secrets
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from fastapi import HTTPException, Request
@@ -13,25 +14,68 @@ _otp_attempts = 0
 _MAX_OTP_ATTEMPTS = 5
 _otp_code: str | None = None
 _otp_expires_at: datetime | None = None
-_sessions: dict[str, datetime] = {}
+@dataclass(frozen=True)
+class AdminSession:
+    expires_at: datetime
+    owner: bool = False
+
+
+_sessions: dict[str, AdminSession] = {}
+COOKIE_NAME = "admin_otp"
+OWNER_TTL_SECONDS = 3600
+ADMIN_TTL_SECONDS = 12 * 3600
+
+
+def active_session(token: str | None) -> AdminSession | None:
+    if not token:
+        return None
+    session = _sessions.get(token)
+    if session and session.expires_at <= now_msk():
+        _sessions.pop(token, None)
+        return None
+    return session
 
 
 def session_valid(token: str | None) -> bool:
-    if not token:
-        return False
-    expires_at = _sessions.get(token)
-    if not expires_at:
-        return False
-    if expires_at <= now_msk():
+    return active_session(token) is not None
+
+
+def is_owner_session(request: Request) -> bool:
+    session = active_session(request.cookies.get(COOKIE_NAME))
+    return bool(session and session.owner)
+
+
+def require_owner(request: Request) -> None:
+    require_admin(request)
+    if not is_owner_session(request):
+        raise HTTPException(status_code=403, detail="Open the Mini App as the owner")
+
+
+def set_session(*, owner: bool = False) -> str:
+    now = now_msk()
+    for token in [token for token, session in _sessions.items() if session.expires_at <= now]:
         _sessions.pop(token, None)
-        return False
-    return True
-
-
-def set_session() -> str:
     token = secrets.token_urlsafe(24)
-    _sessions[token] = now_msk() + timedelta(hours=12)
+    ttl = OWNER_TTL_SECONDS if owner else ADMIN_TTL_SECONDS
+    _sessions[token] = AdminSession(now + timedelta(seconds=ttl), owner=owner)
     return token
+
+
+def session_response(*, owner: bool = False) -> JSONResponse:
+    response = JSONResponse({"status": "ok"}, headers={"Cache-Control": "no-store"})
+    response.set_cookie(
+        COOKIE_NAME, set_session(owner=owner), httponly=True, secure=True,
+        samesite="strict" if owner else "lax",
+        max_age=OWNER_TTL_SECONDS if owner else ADMIN_TTL_SECONDS,
+    )
+    return response
+
+
+def logout(request: Request) -> JSONResponse:
+    _sessions.pop(request.cookies.get(COOKIE_NAME), None)
+    response = JSONResponse({"status": "ok"}, headers={"Cache-Control": "no-store"})
+    response.delete_cookie(COOKIE_NAME, secure=True, httponly=True)
+    return response
 
 
 async def send_otp() -> None:
@@ -47,7 +91,7 @@ async def send_otp() -> None:
 
 
 def require_admin(request: Request) -> None:
-    token = request.cookies.get("admin_otp")
+    token = request.cookies.get(COOKIE_NAME)
     if not session_valid(token):
         raise HTTPException(status_code=401, detail="Admin OTP required")
 
@@ -75,15 +119,4 @@ async def otp_verify(payload: AdminOtpVerify) -> JSONResponse:
 
     _otp_code = None
     _otp_expires_at = None
-    session_token = set_session()
-    response = JSONResponse({"status": "ok"})
-    response.set_cookie(
-        "admin_otp",
-        session_token,
-        httponly=True,
-        secure=True,
-        samesite="Lax",
-        max_age=12 * 60 * 60,
-    )
-    return response
-
+    return session_response()

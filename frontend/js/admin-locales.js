@@ -511,6 +511,286 @@ const adminTranslations = {
   "Цена tier 2 (<=5000)": {
     "en": "Tier 2 price (≤5000)",
     "my": "အဆင့် ၂ စျေးနှုန်း (≤5000)"
+  },
+  "Store controls": {
+    "en": "Store controls",
+    "my": "ဆိုင် ထိန်းချုပ်ရန်",
+    "ru": "Управление магазином"
+  },
+  "Orders": {
+    "en": "Orders",
+    "my": "အော်ဒါများ",
+    "ru": "Заказы"
+  },
+  "Gift catalog": {
+    "en": "Gift catalog",
+    "my": "လက်ဆောင်စာရင်း",
+    "ru": "Каталог подарков"
+  },
+  "Sign out": {
+    "en": "Sign out",
+    "my": "အကောင့်မှ ထွက်ရန်",
+    "ru": "Выйти"
+  },
+  "Pausing checkout stops new orders. Existing payments and deliveries continue.": {
+    "en": "Pausing checkout stops new orders. Existing payments and deliveries continue.",
+    "my": "အော်ဒါအသစ်များကိုသာ ရပ်ပါမည်။ ရှိပြီးသား ငွေပေးချေမှုနှင့် ပို့ဆောင်မှုများ ဆက်လုပ်ပါမည်။",
+    "ru": "Приостановка блокирует новые заказы; существующие оплаты и доставки продолжаются."
+  },
+  "Accept new orders": {
+    "en": "Accept new orders",
+    "my": "အော်ဒါအသစ် လက်ခံရန်",
+    "ru": "Принимать новые заказы"
+  },
+  "Sell Stars": {
+    "en": "Sell Stars",
+    "my": "Stars ရောင်းရန်",
+    "ru": "Продавать звёзды"
+  },
+  "Sell gifts": {
+    "en": "Sell gifts",
+    "my": "လက်ဆောင် ရောင်းရန်",
+    "ru": "Продавать подарки"
+  },
+  "CryptoBot payments": {
+    "en": "CryptoBot payments",
+    "my": "CryptoBot ငွေပေးချေမှု",
+    "ru": "Оплата через CryptoBot"
+  },
+  "Platega (SBP and card)": {
+    "en": "Platega (SBP and card)",
+    "my": "Platega (SBP နှင့် ကတ်)",
+    "ru": "Platega (СБП и карта)"
+  },
+  "TON Wallet payments": {
+    "en": "TON Wallet payments",
+    "my": "TON Wallet ငွေပေးချေမှု",
+    "ru": "Оплата через TON Wallet"
+  },
+  "Telegram Stars payments for gifts": {
+    "en": "Telegram Stars payments for gifts",
+    "my": "လက်ဆောင်အတွက် Telegram Stars ပေးချေမှု",
+    "ru": "Оплата подарков звёздами"
+  },
+  "Support link": {
+    "en": "Support link",
+    "my": "အကူအညီ လင့်ခ်",
+    "ru": "Ссылка поддержки"
+  },
+  "Channel link": {
+    "en": "Channel link",
+    "my": "ချန်နယ် လင့်ခ်",
+    "ru": "Ссылка канала"
+  },
+  "Save changes": {
+    "en": "Save changes",
+    "my": "ပြောင်းလဲချက် သိမ်းရန်",
+    "ru": "Сохранить изменения"
+  },
+  "Review payment and delivery status for the latest 50 matching orders.": {
+    "en": "Review payment and delivery status for the latest 50 matching orders.",
+    "my": "ရှာဖွေမှုနဲ့ ကိုက်ညီတဲ့ နောက်ဆုံးအော်ဒါ ၅၀ ရဲ့ ပေးချေမှုနဲ့ ပို့ဆောင်မှုကို ကြည့်ရန်။",
+    "ru": "Оплата и доставка последних 50 подходящих заказов."
+  },
+  "Order ID": {
+    "en": "Order ID",
+    "my": "အော်ဒါ ID",
+    "ru": "Номер заказа"
+  },
+  "User ID": {
+    "en": "User ID",
+    "my": "အသုံးပြုသူ ID",
+    "ru": "ID пользователя"
+  },
+  "Payment status": {
+    "en": "Payment status",
+    "my": "ငွေပေးချေမှု အခြေအနေ",
+    "ru": "Статус оплаты"
+  },
+  "Delivery status": {
+    "en": "Delivery status",
+    "my": "ပို့ဆောင်မှု အခြေအနေ",
+    "ru": "Статус доставки"
+  },
+  "All": {
+    "en": "All",
+    "my": "အားလုံး",
+    "ru": "Все"
+  },
+  "Pending": {
+    "en": "Pending",
+    "my": "စောင့်ဆိုင်းနေသည်",
+    "ru": "Ожидается"
+  },
+  "Paid": {
+    "en": "Paid",
+    "my": "ပေးချေပြီး",
+    "ru": "Оплачено"
+  },
+  "Failed": {
+    "en": "Failed",
+    "my": "မအောင်မြင်ပါ",
+    "ru": "Не удалось"
+  },
+  "Search": {
+    "en": "Search",
+    "my": "ရှာရန်",
+    "ru": "Поиск"
+  },
+  "Product": {
+    "en": "Product",
+    "my": "ကုန်ပစ္စည်း",
+    "ru": "Товар"
+  },
+  "Amount (RUB)": {
+    "en": "Amount (RUB)",
+    "my": "ပမာဏ (RUB)",
+    "ru": "Сумма (RUB)"
+  },
+  "Provider": {
+    "en": "Provider",
+    "my": "ပေးချေမှု ဝန်ဆောင်မှု",
+    "ru": "Провайдер"
+  },
+  "Created at": {
+    "en": "Created at",
+    "my": "ဖန်တီးချိန်",
+    "ru": "Время создания"
+  },
+  "Status": {
+    "en": "Status",
+    "my": "အခြေအနေ",
+    "ru": "Статус"
+  },
+  "Select a gift to edit it or fill in a new gift ID. Turn off Active to hide a gift.": {
+    "en": "Select a gift to edit it or fill in a new gift ID. Turn off Active to hide a gift.",
+    "my": "ပြင်မယ့် လက်ဆောင်ကို ရွေးပါ သို့မဟုတ် ID အသစ်ထည့်ပါ။ ဖျောက်ရန် ‘ဖွင့်ထားသည်’ ကို ပိတ်ပါ။",
+    "ru": "Выберите подарок для правки или введите новый ID; снимите отметку, чтобы скрыть."
+  },
+  "Gift ID": {
+    "en": "Gift ID",
+    "my": "လက်ဆောင် ID",
+    "ru": "ID подарка"
+  },
+  "Gift name": {
+    "en": "Gift name",
+    "my": "လက်ဆောင်အမည်",
+    "ru": "Название подарка"
+  },
+  "Price (RUB)": {
+    "en": "Price (RUB)",
+    "my": "စျေးနှုန်း (RUB)",
+    "ru": "Цена (RUB)"
+  },
+  "Price (Stars)": {
+    "en": "Price (Stars)",
+    "my": "စျေးနှုန်း (Stars)",
+    "ru": "Цена (звёзды)"
+  },
+  "Image link": {
+    "en": "Image link",
+    "my": "ပုံ လင့်ခ်",
+    "ru": "Ссылка на изображение"
+  },
+  "Sort order": {
+    "en": "Sort order",
+    "my": "စီမည့် အစဉ်",
+    "ru": "Порядок"
+  },
+  "Active": {
+    "en": "Active",
+    "my": "ဖွင့်ထားသည်",
+    "ru": "Активен"
+  },
+  "Inactive": {
+    "en": "Inactive",
+    "my": "ပိတ်ထားသည်",
+    "ru": "Неактивен"
+  },
+  "Save gift": {
+    "en": "Save gift",
+    "my": "လက်ဆောင် သိမ်းရန်",
+    "ru": "Сохранить подарок"
+  },
+  "New gift": {
+    "en": "New gift",
+    "my": "လက်ဆောင်အသစ်",
+    "ru": "Новый подарок"
+  },
+  "Edit": {
+    "en": "Edit",
+    "my": "ပြင်ရန်",
+    "ru": "Изменить"
+  },
+  "Loading...": {
+    "en": "Loading...",
+    "my": "ဖွင့်နေသည်...",
+    "ru": "Загрузка..."
+  },
+  "Changes saved.": {
+    "en": "Changes saved.",
+    "my": "ပြောင်းလဲချက် သိမ်းပြီးပါပြီ။",
+    "ru": "Изменения сохранены."
+  },
+  "No results": {
+    "en": "No results",
+    "my": "ရလဒ်မရှိပါ။",
+    "ru": "Нет результатов"
+  },
+  "Open the Mini App as the owner again.": {
+    "en": "Open the Mini App as the owner again.",
+    "my": "ပိုင်ရှင်အကောင့်နဲ့ Mini App ကို ပြန်ဖွင့်ပါ။",
+    "ru": "Снова откройте мини-приложение как владелец."
+  },
+  "Could not complete this action.": {
+    "en": "Could not complete this action.",
+    "my": "လုပ်ဆောင်မှု မပြီးမြောက်ပါ။",
+    "ru": "Не удалось выполнить действие."
+  },
+  "pending": {
+    "en": "Pending",
+    "my": "စောင့်ဆိုင်းနေသည်",
+    "ru": "Ожидается"
+  },
+  "paid": {
+    "en": "Paid",
+    "my": "ပေးချေပြီး",
+    "ru": "Оплачено"
+  },
+  "failed": {
+    "en": "Failed",
+    "my": "မအောင်မြင်",
+    "ru": "Не удалось"
+  },
+  "success": {
+    "en": "Delivered",
+    "my": "ပို့ဆောင်ပြီး",
+    "ru": "Доставлено"
+  },
+  "retry": {
+    "en": "Retrying",
+    "my": "ထပ်ကြိုးစားနေသည်",
+    "ru": "Повтор"
+  },
+  "peer_invalid": {
+    "en": "Recipient unavailable",
+    "my": "လက်ခံသူထံ မပို့နိုင်ပါ",
+    "ru": "Получатель недоступен"
+  },
+  "stars": {
+    "en": "Stars",
+    "my": "Stars",
+    "ru": "Звёзды"
+  },
+  "gift": {
+    "en": "Gift",
+    "my": "လက်ဆောင်",
+    "ru": "Подарок"
+  },
+  "premium": {
+    "en": "Premium",
+    "my": "Premium",
+    "ru": "Premium"
   }
 };
 function adminText(text) {

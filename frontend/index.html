@@ -618,6 +618,7 @@
     <div class="card" id="owner-panel-card" hidden>
       <div style="font-weight:800;margin-bottom:8px" data-i18n="owner_panel_title">Панель владельца</div>
       <a href="/admin/panel" class="btn" style="text-decoration:none;" data-i18n="owner_panel_open">Открыть панель</a>
+      <p role="status" data-i18n="owner_session_error" hidden></p>
     </div>
 
     <div class="card">
@@ -750,6 +751,7 @@
         <div id="promo-banner-until" style="color:var(--muted);font-size:12px;margin-top:6px;display:none;"></div>
         <a id="promo-banner-link" data-i18n="open" href="#" target="_blank" rel="noopener" class="btn secondary" style="margin-top:10px;display:none;">Открыть</a>
       </div>
+      <p class="card" id="shop-paused" data-i18n="checkout_paused" hidden></p>
       <div class="card actions" role="region" aria-label="Actions">
         <button id="buy-stars" class="btn" data-i18n-aria="buy_stars" aria-label="Купить Stars" data-i18n="buy_stars">Купить Stars</button>
         <button id="buy-gifts" class="btn secondary" data-i18n-aria="buy_gifts" aria-label="Купить подарки" data-i18n="buy_gifts">Купить подарки</button>
@@ -851,6 +853,7 @@
               </button>
               <div class="fee-label" id="fee-stars" data-i18n="fee_0">Комиссия 0%</div>
             </div>
+            <p id="payments-unavailable" data-i18n="payments_unavailable" hidden></p>
             <div id="payment-link" style="display:none;margin-top:12px;font-size:12px;">
               <div id="payment-method-label" data-i18n="method_default" style="color:var(--muted);margin-bottom:6px;">Выбранный способ оплаты: —</div>
               <a id="payment-link-btn" data-i18n="payment_link" class="btn secondary" style="width:100%;text-decoration:none;text-align:center;" href="#" target="_blank" rel="noopener">
@@ -1306,6 +1309,9 @@ if (buyGiftsBtn) {
     switchPage('buy-gifts-page');
     await loadGiftsCatalog();
     renderGrid('gifts-grid', giftsPackages);
+    if (!giftsPackages.length) {
+      document.getElementById("gifts-grid").append(el("p", {text: t("no_gifts")}));
+    }
   });
 }
 const buyPremiumBtn = document.getElementById('buy-premium');
@@ -1362,6 +1368,7 @@ function refreshStarsPricing() {
   });
   renderPopular();
   renderGrid('stars-grid', starsPackages);
+  applyStoreControls();
 }
 
 document.getElementById("pay-cryptobot").onclick = async () => {
@@ -1753,18 +1760,53 @@ document.getElementById("go-shop").addEventListener("click", () => {
   switchPage("shop");
 });
 
-// Кнопка обратной связи
-for (const [id, url] of [
-  ["contact-support", publicConfig.supportUrl],
-  ["contact-channel", publicConfig.channelUrl],
-]) {
-  const button = document.getElementById(id);
-  if (!url) {
-    button.style.display = "none";
-  } else {
-    button.addEventListener("click", () => window.open(url, "_blank", "noopener"));
+let storeControls = {
+  support_url: publicConfig.supportUrl,
+  channel_url: publicConfig.channelUrl,
+};
+
+function applyStoreControls() {
+  const canBuy = storeControls.checkout_enabled !== false;
+  document.getElementById("shop-paused").hidden = canBuy;
+  document.getElementById("buy-stars").disabled = !canBuy || storeControls.stars_enabled === false;
+  document.getElementById("buy-gifts").disabled = !canBuy || storeControls.gifts_enabled === false;
+  document.querySelectorAll("#popular-grid button, #stars-grid button").forEach(button => {
+    button.disabled = !canBuy || storeControls.stars_enabled === false;
+  });
+  for (const [id, url] of [
+    ["contact-support", storeControls.support_url],
+    ["contact-channel", storeControls.channel_url],
+  ]) {
+    const button = document.getElementById(id);
+    button.style.display = url ? "" : "none";
+    button.onclick = url ? () => window.open(url, "_blank", "noopener") : null;
+  }
+  if (currentPurchase?.product_type && currentPage === "payment-page") {
+    updatePaymentAvailability(currentPurchase);
   }
 }
+applyStoreControls();
+
+function updatePaymentAvailability(pkg) {
+  const productAllowed = storeControls.checkout_enabled !== false
+    && (pkg.product_type !== "stars" || storeControls.stars_enabled !== false)
+    && (pkg.product_type !== "gift" || storeControls.gifts_enabled !== false);
+  const payable = productAllowed && ["stars", "gift", "premium"].includes(pkg.product_type);
+  let visible = false;
+  for (const [method, flag] of [
+    ["cryptobot", "crypto_enabled"], ["sbp", "platega_enabled"],
+    ["ton", "ton_enabled"], ["stars", "stars_invoice_enabled"],
+  ]) {
+    const enabled = payable && storeControls[flag] !== false && (method !== "stars" || pkg.product_type === "gift");
+    const button = document.getElementById("pay-" + method);
+    button.style.display = enabled ? "inline-flex" : "none";
+    const fee = document.getElementById("fee-" + (method === "cryptobot" ? "crypto" : method));
+    fee.style.display = enabled ? "" : "none";
+    visible ||= enabled;
+  }
+  document.getElementById("payments-unavailable").hidden = visible;
+}
+
 const refInfoModal = document.getElementById("ref-info-modal");
 document.getElementById("ref-info-btn").addEventListener("click", () => {
   refInfoModal.classList.add("open");
@@ -2050,29 +2092,8 @@ function openPaymentPage(pkg) {
     }
   }
 
-  const isPayable = pkg.product_type === "stars" || pkg.product_type === "gift" || pkg.product_type === "premium";
-  ["pay-cryptobot", "pay-sbp"].forEach((id) => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.style.display = "inline-flex";
-    btn.disabled = !isPayable;
-    btn.style.opacity = isPayable ? "1" : "0.5";
-    btn.style.pointerEvents = isPayable ? "auto" : "none";
-  });
-  const paymentLink = document.getElementById("payment-link");
-  if (paymentLink) paymentLink.style.display = "none";
-  const payStarsBtn = document.getElementById("pay-stars");
-  if (payStarsBtn) {
-    if (pkg.product_type === "gift") {
-      payStarsBtn.style.display = "inline-flex";
-    } else {
-      payStarsBtn.style.display = "none";
-    }
-  }
-  const feeStars = document.getElementById("fee-stars");
-  if (feeStars) {
-    feeStars.style.display = pkg.product_type === "gift" ? "block" : "none";
-  }
+  document.getElementById("payment-link").style.display = "none";
+  updatePaymentAvailability(pkg);
 
   switchPage("payment-page");
 }
@@ -2097,7 +2118,9 @@ async function loadPublicSettings() {
   rateTier3 = Number(data.stars_rate_3 || rateTier3);
   tier1Max = Number(data.tier_1_max || tier1Max);
   tier2Max = Number(data.tier_2_max || tier2Max);
+  storeControls = {...storeControls, ...data.store_controls};
   refreshStarsPricing();
+  applyStoreControls();
 
   const banner = document.getElementById("promo-banner");
   const bannerTitle = document.getElementById("promo-banner-title");
@@ -2149,11 +2172,10 @@ async function loadGiftsCatalog() {
     title: g.title || `Gift #${String(g.gift_id)}`,
     price: formatRubPrice(Number(g.price_rub || 0)),
     product_type: "gift",
-    gift_id: String(g.gift_id)
+    gift_id: String(g.gift_id),
+    image_url: g.image_url
   }));
-  if (mapped.length > 0) {
-    giftsPackages = mapped;
-  }
+  giftsPackages = mapped;
 }
 
 // Рендер популярных пакетов
@@ -2736,7 +2758,7 @@ function renderGrid(gridId, packages){
       // Обычные карточки
       if (pkg.product_type === 'gift') {
         card.classList.add('gift-card');
-        const imgSrc = `gifts/${String(pkg.gift_id)}.gif`;
+        const imgSrc = /^https:\/\//i.test(pkg.image_url || "") ? pkg.image_url : `gifts/${String(pkg.gift_id)}.gif`;
         const img = el('img', { src: imgSrc, alt: pkg.title, loading: 'lazy' });
         const fallback = el('div', { class: 'gift-fallback', text: 'GIFT' });
         img.onerror = () => {
@@ -2790,6 +2812,13 @@ function renderGrid(gridId, packages){
 
 // Функция открытия страницы получателя
 function openRecipientPage(pkg) {
+  if (storeControls.checkout_enabled === false
+      || (pkg.product_type === "stars" && storeControls.stars_enabled === false)
+      || (pkg.product_type === "gift" && storeControls.gifts_enabled === false)) {
+    alert(t("payments_unavailable"));
+    return;
+  }
+
   currentPurchase = { ...pkg };
   document.getElementById('friend-input-container').style.display = 'none';
   const giftOptions = document.getElementById('gift-options');
@@ -2958,6 +2987,7 @@ function setLanguage(lang) {
   renderPopular();
   renderGrid('stars-grid', starsPackages);
   if (currentPage === 'raffle') loadRaffle();
+  applyStoreControls();
   if (currentPage === 'profile') loadProfileSummary();
 }
 

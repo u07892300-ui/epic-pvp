@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from time import time
 from urllib.parse import parse_qsl, unquote_plus
 
 from .security import constant_time_eq
@@ -26,6 +27,32 @@ def verify_telegram_init_data(init_data: str, *, bot_token: str | None) -> bool:
 
     legacy_secret = hashlib.sha256(bot_token.encode()).digest()
     return _verify_with_secret(legacy_secret)
+
+
+def verified_owner_init_data(init_data: str, *, bot_token: str | None, owner_id: str) -> bool:
+    """Validate a fresh, signed Telegram Mini App identity for owner sign-in."""
+    if not bot_token or not owner_id or not init_data or len(init_data) > 8192:
+        return False
+    try:
+        pairs = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True, max_num_fields=40)
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            return False
+        digest = fields.pop("hash")
+        auth_date = int(fields["auth_date"])
+        age = time() - auth_date
+        if not -30 <= age <= 600:
+            return False
+        check = "\n".join(f"{key}={value}" for key, value in sorted(fields.items()))
+        secret = hmac.digest(b"WebAppData", bot_token.encode(), "sha256")
+        expected = hmac.digest(secret, check.encode(), "sha256").hex()
+        if not constant_time_eq(expected, digest):
+            return False
+        user = json.loads(fields["user"])
+        uid = user["id"]
+        return type(uid) is int and str(uid) == owner_id
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return False
 
 
 def extract_user_fields(init_data: str | None) -> tuple[str | None, str | None, str | None]:

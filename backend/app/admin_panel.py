@@ -1,4 +1,4 @@
-def render_admin_panel(authed: bool) -> str:
+def render_admin_panel(authed: bool, *, owner: bool = False) -> str:
     if not authed:
         return """
 <!doctype html>
@@ -68,7 +68,7 @@ def render_admin_panel(authed: bool) -> str:
 </html>
 """
 
-    return """
+    panel = """
 <!doctype html>
 <html>
 <head>
@@ -83,6 +83,7 @@ def render_admin_panel(authed: bool) -> str:
     .brand{font-weight:800;font-size:16px;margin-bottom:8px}
     .nav{display:flex;flex-direction:column;gap:6px}
     .nav a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;color:#c9d1e4;text-decoration:none;border:1px solid transparent}
+    .nav a[hidden]{display:none}
     .nav a.active{background:#15181d;border-color:#2a2f38;color:#fff}
     .content{padding:24px}
     .grid{display:grid;grid-template-columns:1fr;gap:16px}
@@ -151,7 +152,11 @@ def render_admin_panel(authed: bool) -> str:
         <a href="#bonuses" data-page="bonuses">Бонусы</a>
         <a href="#raffle" data-page="raffle">Розыгрыш</a>
         <a href="#settings" data-page="settings">Настройки</a>
+        <a href="#store" data-page="store" OWNER_ONLY>Store controls</a>
+        <a href="#orders" data-page="orders" OWNER_ONLY>Orders</a>
+        <a href="#gifts" data-page="gifts">Gift catalog</a>
       </nav>
+      <button id="admin-signout" class="btn">Sign out</button>
     </aside>
     <main class="content">
       <h1>Панель администратора</h1>
@@ -458,12 +463,69 @@ def render_admin_panel(authed: bool) -> str:
       <button class="btn" onclick="createBonus()" style="margin-top:10px">Создать ссылку</button>
       <div id="bonus-status" class="muted"></div>
     </div>
+    <div class="card" data-page="store" OWNER_ONLY>
+      <div class="section-title">Store controls</div>
+      <p class="muted">Pausing checkout stops new orders. Existing payments and deliveries continue.</p>
+      <form id="store-controls">
+        <fieldset class="stack" disabled>
+          <label><input type="checkbox" name="checkout_enabled"> Accept new orders</label>
+          <label><input type="checkbox" name="stars_enabled"> Sell Stars</label>
+          <label><input type="checkbox" name="gifts_enabled"> Sell gifts</label>
+          <label><input type="checkbox" name="crypto_enabled"> CryptoBot payments</label>
+          <label><input type="checkbox" name="platega_enabled"> Platega (SBP and card)</label>
+          <label><input type="checkbox" name="ton_enabled"> TON Wallet payments</label>
+          <label><input type="checkbox" name="stars_invoice_enabled"> Telegram Stars payments for gifts</label>
+          <label class="field">Support link<input class="input" type="url" name="support_url" placeholder="https://t.me/..." /></label>
+          <label class="field">Channel link<input class="input" type="url" name="channel_url" placeholder="https://t.me/..." /></label>
+          <button class="btn" type="submit">Save changes</button>
+        </fieldset>
+        <p class="muted" role="status"></p>
+      </form>
+    </div>
+    <div class="card" data-page="orders" OWNER_ONLY>
+      <div class="section-title">Orders</div>
+      <p class="muted">Review payment and delivery status for the latest 50 matching orders.</p>
+      <form id="owner-orders">
+        <div class="row">
+          <label class="field">Order ID<input class="input" name="order_id" maxlength="128" /></label>
+          <label class="field">User ID<input class="input" name="user_id" maxlength="32" /></label>
+          <label class="field">Payment status<select class="input" name="status">
+            <option value="">All</option><option value="created">Pending</option>
+            <option value="paid">Paid</option><option value="failed">Failed</option>
+          </select></label>
+        </div>
+        <button class="btn" type="submit">Search</button>
+        <p class="muted" role="status"></p>
+      </form>
+      <table class="table"><thead><tr><th>Order ID</th><th>User ID</th><th>Product</th><th>Amount (RUB)</th><th>Provider</th><th>Payment status</th><th>Delivery status</th><th>Created at</th></tr></thead><tbody id="owner-orders-table"></tbody></table>
+    </div>
+    <div class="card" data-page="gifts">
+      <div class="section-title">Gift catalog</div>
+      <p class="muted">Select a gift to edit it or fill in a new gift ID. Turn off Active to hide a gift.</p>
+      <form id="gift-editor">
+        <div class="row">
+          <label class="field">Gift ID<input class="input" name="gift_id" required inputmode="numeric" pattern="[0-9]{1,19}" /></label>
+          <label class="field">Gift name<input class="input" name="title" required maxlength="120" /></label>
+          <label class="field">Price (RUB)<input class="input" name="price_rub" type="number" required step="0.01" min="0.01" /></label>
+          <label class="field">Price (Stars)<input class="input" name="price_stars" type="number" step="1" min="1" /></label>
+          <label class="field">Image link<input class="input" name="image_url" type="url" placeholder="https://..." /></label>
+          <label class="field">Sort order<input class="input" name="sort_order" type="number" step="1" /></label>
+        </div>
+        <label><input name="active" type="checkbox" checked /> Active</label>
+        <button class="btn" type="submit">Save gift</button>
+        <button class="btn" type="reset">New gift</button>
+        <p class="muted" role="status"></p>
+      </form>
+      <table class="table"><thead><tr><th>Gift ID</th><th>Gift name</th><th>Price (RUB)</th><th>Price (Stars)</th><th>Status</th><th></th></tr></thead><tbody id="gift-editor-table"></tbody></table>
+    </div>
     </main>
   </div>
   <script src="/js/admin-locales.js"></script>
+  <script src="/js/owner-controls.js"></script>
   <script>
     function setPage(page){
-      const links = document.querySelectorAll('.nav a');
+      const links = [...document.querySelectorAll('.nav a')];
+      if (!links.some(link => !link.hidden && link.dataset.page === page)) page = 'dashboard';
       links.forEach(a => {
         if (a.dataset.page === page) a.classList.add('active');
         else a.classList.remove('active');
@@ -479,12 +541,13 @@ def render_admin_panel(authed: bool) -> str:
       if (page === 'bonuses') { loadBonuses(); }
       if (page === 'raffle') { loadRaffleSummary(); }
       if (page === 'settings') { loadSettings(); }
+      window.ownerControls?.load(page);
     }
     const navRoot = document.querySelector('.nav');
     if (navRoot) {
       navRoot.addEventListener('click', (e) => {
         const link = e.target.closest('a[data-page]');
-        if (!link) return;
+        if (!link || link.hidden) return;
         e.preventDefault();
         const page = link.dataset.page;
         if (!page) return;
@@ -856,5 +919,4 @@ def render_admin_panel(authed: bool) -> str:
 </body>
 </html>
 """
-
-
+    return panel.replace(" OWNER_ONLY", "" if owner else " hidden")

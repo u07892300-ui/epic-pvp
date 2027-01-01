@@ -1,4 +1,4 @@
-from pydantic import BaseModel, root_validator
+from pydantic import BaseModel, Field, root_validator
 
 
 class OrderCreateBase(BaseModel):
@@ -138,12 +138,12 @@ class AnalyticsEventPayload(BaseModel):
 
 
 class AdminGiftPayload(BaseModel):
-    gift_id: int
-    title: str
-    price_rub: float
-    price_stars: int | None = None
+    gift_id: int = Field(gt=0, le=2**63 - 1)
+    title: str = Field(min_length=1, max_length=120)
+    price_rub: float = Field(gt=0, allow_inf_nan=False)
+    price_stars: int | None = Field(default=None, ge=1, le=2**31 - 1)
     image_url: str | None = None
-    sort_order: int | None = None
+    sort_order: int | None = Field(default=None, ge=-(2**31), le=2**31 - 1)
     active: bool = True
 
 

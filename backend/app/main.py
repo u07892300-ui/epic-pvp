@@ -83,6 +83,7 @@ from .telegram_initdata import (
     extract_user_id,
     touch_user_from_initdata,
     verify_telegram_init_data,
+    verified_owner_init_data,
 )
 from .settings_store import get_report_time, get_setting, get_setting_float, get_setting_int
 from .utils import now_msk
@@ -1421,23 +1422,37 @@ def _include_orders_and_webhooks() -> None:
 _include_orders_and_webhooks()
 
 
+def _is_telegram_owner(request: Request) -> bool:
+    return verified_owner_init_data(
+        request.headers.get("x-telegram-init-data", ""),
+        bot_token=BOT_TOKEN,
+        owner_id=TG_OWNER_ID,
+    )
+
+
 @app.get("/api/owner/access", include_in_schema=False)
 async def owner_access(request: Request):
-    # This only controls visibility of the link; the panel still requires OTP.
-    init_data = request.headers.get("x-telegram-init-data", "")
-    allowed = bool(
-        TG_OWNER_ID
-        and _verify_telegram_init_data(init_data)
-        and _extract_user_id(init_data) == TG_OWNER_ID
-    )
-    return JSONResponse({"owner": allowed}, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"owner": _is_telegram_owner(request)}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/owner/session", include_in_schema=False)
+async def owner_session(request: Request):
+    if not _is_telegram_owner(request):
+        return JSONResponse({"detail": "Reopen the Mini App as its owner"}, status_code=403,
+                            headers={"Cache-Control": "no-store"})
+    return admin_auth.session_response(owner=True)
+
+
+@app.post("/admin/logout", include_in_schema=False)
+async def admin_logout(request: Request):
+    return admin_auth.logout(request)
 
 
 @app.get("/admin/panel", response_class=HTMLResponse)
 async def admin_panel(request: Request):
-    token = request.cookies.get("admin_otp")
-    authed = admin_auth.session_valid(token)
-    return render_admin_panel(authed)
+    authed = admin_auth.session_valid(request.cookies.get(admin_auth.COOKIE_NAME))
+    return HTMLResponse(render_admin_panel(authed, owner=admin_auth.is_owner_session(request)),
+                        headers={"Cache-Control": "no-store"})
 
 
 @app.get("/robokassa/success")

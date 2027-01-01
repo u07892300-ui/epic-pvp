@@ -149,7 +149,11 @@ window.moreStarsLocales = {
     "prize_default_title": "NFT လက်ဆောင် သို့မဟုတ် ဘောနပ်စ် Stars",
     "prize_default_desc": "မဲဖောက်ပြီးနောက် ကံထူးရှင်က ဆုရရှိပါမည်။",
     "not_found": "စာမျက်နှာ မတွေ့ပါ",
-    "not_found_desc": "တောင်းဆိုထားသော စာမျက်နှာ မရှိပါ။"
+    "not_found_desc": "တောင်းဆိုထားသော စာမျက်နှာ မရှိပါ။",
+    "owner_session_error": "ပိုင်ရှင်အကောင့်နဲ့ Telegram Mini App ကို ပြန်ဖွင့်ပြီး ထပ်ကြိုးစားပါ။",
+    "checkout_paused": "အော်ဒါအသစ်များကို ယာယီရပ်ထားပါသည်။",
+    "payments_unavailable": "ဤပစ္စည်းအတွက် ငွေပေးချေမှု ယာယီမရနိုင်ပါ။",
+    "no_gifts": "လက်ဆောင်များ လောလောဆယ် မရနိုင်ပါ။"
   },
   "ru": {
     "close": "Закрыть",
@@ -227,7 +231,11 @@ window.moreStarsLocales = {
     "prize_default_title": "NFT-подарок или бонусные звёзды",
     "prize_default_desc": "Победитель получит приз после розыгрыша.",
     "not_found": "Страница не найдена",
-    "not_found_desc": "Извините, страница не существует."
+    "not_found_desc": "Извините, страница не существует.",
+    "owner_session_error": "Снова откройте мини-приложение в Telegram как владелец.",
+    "checkout_paused": "Новые заказы временно приостановлены.",
+    "payments_unavailable": "Оплата этого товара сейчас недоступна.",
+    "no_gifts": "Подарки пока недоступны."
   },
   "en": {
     "close": "Close",
@@ -305,6 +313,10 @@ window.moreStarsLocales = {
     "prize_default_title": "NFT gift or bonus Stars",
     "prize_default_desc": "The winner receives the prize after the draw.",
     "not_found": "Page Not Found",
-    "not_found_desc": "Sorry, but the page you were trying to view does not exist."
+    "not_found_desc": "Sorry, but the page you were trying to view does not exist.",
+    "owner_session_error": "Reopen the Mini App in Telegram as the owner and try again.",
+    "checkout_paused": "New orders are temporarily paused.",
+    "payments_unavailable": "Payment is currently unavailable for this item.",
+    "no_gifts": "No gifts are currently available."
   }
 };

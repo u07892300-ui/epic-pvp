@@ -179,3 +179,53 @@ def test_public_and_admin_routes_use_mongo(db, monkeypatch):
     finally:
         db.query(AdminSetting).filter_by(key="STARS_RATE_1").delete()
         db.commit()
+
+
+def test_owner_controls_checkout_catalog_and_order_lookup(db, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import admin_auth
+    from app.models import AdminSetting, GiftCatalog
+    from app.store_controls import STORE_CONTROLS_KEY
+
+    monkeypatch.setattr(main, "API_AUTH_KEY", "fixture-orders-key")
+    monkeypatch.setattr(main, "TONCONNECT_WALLET_ADDRESS", "fixture-unused")
+    monkeypatch.setattr(admin_auth, "_sessions", {})
+    owner = TestClient(main.app, base_url="https://stars.example")
+    owner.cookies.set(admin_auth.COOKIE_NAME, admin_auth.set_session(owner=True))
+    customer = TestClient(main.app, base_url="https://stars.example")
+    order_id = "lookup-" + uuid.uuid4().hex
+    gift_id = 5852012345678901234
+    db.add(Order(order_id=order_id, user_id="7654321", product_type="gift",
+                 status="paid", gift_status="success", amount_rub=10))
+    db.commit()
+    try:
+        assert owner.get("/admin/store").json()["checkout_enabled"] is True
+        assert owner.post("/admin/store", json={"support_url": "http://test.example"}).status_code == 422
+        assert owner.post("/admin/store", json={"crypto_enabled": "false"}).status_code == 422
+        update = {"checkout_enabled": False, "support_url": "https://t.me/fixture"}
+        assert owner.post("/admin/store", json=update).status_code == 200
+        controls = customer.get("/api/settings/public").json()["store_controls"]
+        assert controls["checkout_enabled"] is False
+        assert controls["support_url"] == "https://t.me/fixture"
+        headers = {"x-api-key": "fixture-orders-key"}
+        payload = {"user_id": "7654321", "product_type": "stars", "recipient": "@fixture",
+                   "quantity": 100, "amount_rub": 120, "currency": "USDT"}
+        assert customer.post("/orders/crypto", headers=headers, json=payload).status_code == 503
+        assert customer.get(f"/orders/{order_id}", headers=headers).json()["status"] == "paid"
+        assert owner.post("/admin/store", json={"checkout_enabled": True, "crypto_enabled": False}).status_code == 200
+        assert customer.post("/orders/crypto", headers=headers, json=payload).status_code == 503
+        result = owner.get("/admin/orders", params={"order_id": order_id, "status": "paid"}).json()["orders"]
+        assert len(result) == 1
+        assert result[0]["delivery_status"] == "success"
+
+        gift = {"gift_id": str(gift_id), "title": "Fixture", "price_rub": 5, "price_stars": 12, "active": True}
+        assert owner.post("/admin/gifts", json=gift).status_code == 200
+        assert any(row["gift_id"] == str(gift_id) for row in customer.get("/api/gifts").json()["gifts"])
+        gift["active"] = False
+        assert owner.post("/admin/gifts", json=gift).status_code == 200
+        assert not any(row["gift_id"] == str(gift_id) for row in customer.get("/api/gifts").json()["gifts"])
+    finally:
+        db.query(AdminSetting).filter_by(key=STORE_CONTROLS_KEY).delete()
+        db.query(Order).filter_by(order_id=order_id).delete()
+        db.query(GiftCatalog).filter_by(gift_id=gift_id).delete()
+        db.commit()

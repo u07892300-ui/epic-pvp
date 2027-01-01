@@ -5,6 +5,7 @@ import logging
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from ..schemas import CryptoOrderCreate, PlategaOrderCreate, RobokassaOrderCreate, TonConnectOrderCreate, StarsInvoiceOrderCreate
+from ..store_controls import require_checkout
 from ..telegram_stars import create_stars_invoice_link
 
 
@@ -57,6 +58,7 @@ def build_orders_router(ctx) -> APIRouter:
     async def create_order_crypto(order: CryptoOrderCreate, request: Request):
         db = SessionLocal()
         try:
+            require_checkout(db, order.product_type, "crypto_enabled")
             if order.product_type == "stars":
                 amount_rub = _stars_base_price(order.quantity or 0)
             elif order.product_type == "premium":
@@ -137,6 +139,7 @@ def build_orders_router(ctx) -> APIRouter:
 
         db = SessionLocal()
         try:
+            require_checkout(db, order.product_type, "platega_enabled")
             if order.product_type == "stars":
                 amount_rub = _stars_base_price(order.quantity or 0)
             elif order.product_type == "premium":
@@ -232,6 +235,7 @@ def build_orders_router(ctx) -> APIRouter:
 
         db = SessionLocal()
         try:
+            require_checkout(db, order.product_type, "ton_enabled")
             if order.product_type == "stars":
                 amount_rub = _stars_base_price(order.quantity or 0)
             elif order.product_type == "premium":
@@ -304,6 +308,7 @@ def build_orders_router(ctx) -> APIRouter:
     async def create_order_stars_invoice(order: StarsInvoiceOrderCreate, request: Request):
         db = SessionLocal()
         try:
+            require_checkout(db, order.product_type, "stars_invoice_enabled")
             if order.product_type != "gift":
                 raise HTTPException(status_code=400, detail="Only Gifts are supported for Stars invoice")
             gift = db.query(GiftCatalog).filter(

@@ -60,13 +60,25 @@ MONGODB_DB=more_stars
 | `TG_OWNER_ID` | သတ်မှတ်ထားတဲ့ owner account က admin OTP၊ notifications/reports နဲ့ bot admin commands ရပါတယ်။ |
 | `ADMIN_CHAT_ID` | ယုံကြည်ရတဲ့ admin တွေရဲ့ numeric ID တွေကို comma ခြားပြီး ထည့်နိုင်ပါတယ်။ ဥပမာ `123456789,234567890`။ Owner တစ်ယောက်ပဲဆို ဗလာထားပါ။ |
 
-Owner နဲ့ additional admins က panel မှာ permission တူပါတယ်။ Owner only permission သို့မဟုတ် admin subscription သီးသန့် မရှိပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fb6a859e7b978478e78178aeb398cccbbb3ef8e1e882829a4e47061507724563 -->
+
+Telegram မှာ အတည်ပြုထားတဲ့ owner session မှာ Store controls နဲ့ Orders ကို အသုံးပြုနိုင်ပါတယ်။ OTP နဲ့ ဝင်တဲ့ admin တွေက မူလ admin menu တွေကို ဆက်သုံးနိုင်ပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:a8f341057c937c68e48c688b9e72772d86e420e165208dac5cb203181c87d097 -->
 
-Owner က Telegram Mini App → Profile → Owner panel ကနေလည်း ဝင်နိုင်ပါတယ်။ အသေးစိတ်နဲ့ panel menu ဥပမာတွေကို [Owner အသုံးပြုရန် လမ်းညွှန်](owner-guide.md) မှာကြည့်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b849dbe250670e81eca814e42e055f2da742459095e8314b34479bb244470d44 -->
+
+Telegram အတည်ပြုထားတဲ့ owner က Mini App → Profile → Owner panel ကနေ login form နဲ့ OTP မလိုဘဲ ဝင်နိုင်ပါတယ်။ အောက်ပါ OTP လမ်းကြောင်းက browser မှ တိုက်ရိုက်ဝင်သူနဲ့ အခြား admin တွေအတွက် ဖြစ်ပါတယ်။ [Owner လမ်းညွှန်](owner-guide.md) ကို ကြည့်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 1. Owner/admin account တစ်ခုစီက bot ကို private chat မှာ `/start` ပို့ပါ။
 

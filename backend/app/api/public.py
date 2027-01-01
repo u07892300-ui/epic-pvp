@@ -12,6 +12,7 @@ from ..og_meta import parse_og_meta
 from ..promo_service import load_promo, reserve_promo
 from ..raffle_utils import next_draw_dates, raffle_period, raffle_totals
 from ..schemas import AnalyticsEventPayload
+from ..store_controls import read_store_controls
 from ..settings_store import get_setting, get_setting_float
 from ..telegram_initdata import extract_user_id, verify_telegram_init_data, touch_user_from_initdata
 from ..models import AppEvent, Order, User, GiftCatalog
@@ -26,6 +27,7 @@ async def public_settings():
     db = SessionLocal()
     try:
         return {
+            "store_controls": read_store_controls(db),
             "stars_rate_1": get_setting_float(db, "STARS_RATE_1", 1.39),
             "stars_rate_2": get_setting_float(db, "STARS_RATE_2", 1.37),
             "stars_rate_3": get_setting_float(db, "STARS_RATE_3", 1.35),

@@ -34,6 +34,7 @@ from ..schemas import (
     AdminGiftPayload,
 )
 from ..security import constant_time_eq
+from ..store_controls import StoreControlsUpdate, read_store_controls, update_store_controls
 from ..settings_store import get_setting, get_setting_float, get_setting_int
 from ..utils import now_msk
 
@@ -111,6 +112,51 @@ async def admin_settings_update(request: Request, payload: AdminSettingsPayload)
         return {"status": "ok"}
     finally:
         db.close()
+
+
+@router.get("/admin/store")
+def admin_store(request: Request):
+    admin_auth.require_owner(request)
+    with SessionLocal() as db:
+        return read_store_controls(db)
+
+
+@router.post("/admin/store")
+def admin_store_update(request: Request, payload: StoreControlsUpdate):
+    admin_auth.require_owner(request)
+    with SessionLocal() as db:
+        settings = update_store_controls(db, payload)
+    logger.info("Owner updated store control fields: %s", sorted(payload.model_dump(exclude_none=True)))
+    return settings
+
+
+@router.get("/admin/orders")
+def admin_orders(
+    request: Request,
+    order_id: str | None = Query(default=None, max_length=128),
+    user_id: str | None = Query(default=None, max_length=32),
+    status: str | None = Query(default=None, max_length=32),
+    limit: int = Query(default=50, ge=1, le=100),
+):
+    admin_auth.require_owner(request)
+    filters = {key: value for key, value in {
+        "order_id": order_id, "user_id": user_id, "status": status,
+    }.items() if value}
+    with SessionLocal() as db:
+        orders = db.query(Order).filter_by(**filters).order_by(Order.timestamp.desc()).limit(limit).all()
+        return {"orders": [{
+            "order_id": order.order_id,
+            "user_id": order.user_id,
+            "recipient": order.recipient,
+            "product_type": order.product_type,
+            "status": order.status,
+            "amount_rub": order.amount_rub,
+            "provider": order.payment_provider,
+            "delivery_status": {
+                "gift": order.gift_status, "premium": order.premium_status, "stars": order.fragment_status,
+            }.get(order.product_type),
+            "created_at": order.timestamp,
+        } for order in orders]}
 
 
 @router.post("/admin/promo/create")

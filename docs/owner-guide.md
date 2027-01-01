@@ -5,13 +5,17 @@
 ## Owner panel ဘယ်လိုဖွင့်မလဲ
 
 1. Railway app service ရဲ့ Variables မှာ `TG_OWNER_ID` ကို owner ရဲ့ Telegram numeric user ID နဲ့ သတ်မှတ်ပါ။ `BOT_TOKEN`, `TG_BOT_USERNAME`, `TG_MINI_APP_SHORT_NAME`, `MINI_APP_URL` နဲ့ database settings တွေလည်း လိုပါတယ်။ [Railway setup](railway.md) ကို ကြည့်ပါ။
-2. အဲဒီ Telegram account နဲ့ ကိုယ့် bot ဆီ private chat မှာ `/start` ပို့ပါ။ Bot က OTP ပို့နိုင်ဖို့ လိုပါတယ်။
-3. Telegram ထဲက Mini App ဖွင့်ပြီး **Profile → Owner panel → Open panel** ကိုနှိပ်ပါ။ Mini App ဘာသာစကား Russian ရွေးထားရင် **Панель владельца → Открыть панель** လို့ ပြပါတယ်။
-4. Panel မှာ code တောင်းပြီး bot ကပို့တဲ့ OTP ၆ လုံးကို ရိုက်ပါ။ ကုဒ်က ပုံမှန် ၅ မိနစ် သက်တမ်းရှိပြီး တစ်ကြိမ်ပဲ သုံးနိုင်ပါတယ်။ အမှား ၅ ကြိမ် ဖြစ်ရင် သက်တမ်းကုန်မှ အသစ်တောင်းပါ။ Restart/redeploy ပြီးရင် login ပြန်လုပ်ပါ။
+<!-- coderabbit-ai-generated:v1 -->
 
-ခလုတ်ကို Telegram က လက်မှတ်ထိုးထားတဲ့ user data နဲ့ owner ID တူမှ ပြပါတယ်။ Browser မှာ တိုက်ရိုက်ဖွင့်တာ၊ Telegram data မရတာ သို့မဟုတ် ID မတူတာဆို ခလုတ် မပေါ်ပါ။ ခလုတ်က panel login ကို အစားမထိုးပါ။ Panel URL ကို သိသူတိုင်း login စာမျက်နှာကို ဖွင့်နိုင်ပေမယ့် panel data နဲ့ admin actions အတွက် OTP လိုပါတယ်။
+<!-- coderabbit-ai-generated-section:v1:0fcb43a7638269425f3dc84dafb1bbc75d9353dfafd5af4392087e2f72e505ed -->
 
-`ADMIN_CHAT_ID` မှာ ID ထပ်ထည့်ထားရင် အဲဒီ admins တွေကလည်း OTP လက်ခံပြီး panel ကို တိုက်ရိုက်ဝင်နိုင်ပါတယ်။ ခလုတ်ကိုတော့ `TG_OWNER_ID` အတွက်ပဲ ပြပါတယ်။ Owner တစ်ယောက်ပဲ panel ကို အသုံးပြုစေချင်ရင် `ADMIN_CHAT_ID` ကို ဗလာထားပါ။ လက်ရှိ app မှာ owner/admin permission အဆင့်ခွဲခြားမှုနဲ့ subscription plan သီးသန့် မရှိပါ။
+2. ပိုင်ရှင်အကောင့်နဲ့ bot ရဲ့ Mini App ကို Telegram ထဲမှာ ဖွင့်ပါ။
+3. **Profile → Owner panel → Open panel** ကိုနှိပ်ပါ။ Telegram က အတည်ပြုထားတဲ့ ပိုင်ရှင်ဖြစ်ရင် login form နဲ့ OTP မလိုဘဲ panel ဝင်ပါမယ်။
+4. Owner session က တစ်နာရီခံပါတယ်။ Telegram အတည်ပြုချက် သက်တမ်းကျော်သွားရင် Mini App ကို ပိတ်ပြီး Telegram ကနေ ပြန်ဖွင့်ပါ။ **Sign out** က လက်ရှိ session ကို ပိတ်ပေးပါတယ်။
+
+Browser ကနေ panel URL ကို တိုက်ရိုက်ဖွင့်သူနဲ့ `ADMIN_CHAT_ID` အောက်က admins တွေက မူလ OTP login ကို သုံးနိုင်ပါတယ်။ Store controls နဲ့ Orders က Telegram မှာ အတည်ပြုထားတဲ့ owner session အတွက်ပဲ ဖြစ်ပါတယ်။ Owner တစ်ယောက်တည်း သုံးမယ်ဆို `ADMIN_CHAT_ID` ကို ဗလာထားပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Owner panel မှာ ဘာတွေပါလဲ
 
@@ -33,13 +37,35 @@ Mini App ၏ Profile → Language မှ English၊ မြန်မာ သို
 | Розыгрыш (Raffle) | Summary၊ participant CSV၊ ranking recalculation နဲ့ period reset | CSV export နဲ့ participant list ကိုကြည့်ပါ။ Reset က period အသစ် စတာဖြစ်လို့ လုပ်မီ စစ်ပါ။ |
 | Настройки (Settings) | Stars price tiers၊ referral %၊ report time၊ raffle prize၊ banner နဲ့ promo text ပြင်ခြင်း | Tier 1 ကို 1.39 ထည့်ရင် ပထမ tier ထဲက 100 Stars အတွက် အခြေခံတွက်ချက်မှု 139 RUB ဖြစ်ပါတယ်။ Save နှိပ်မှ သိမ်းပါတယ်။ |
 
-Report time က Moscow time ဖြစ်ပါတယ်။ Panel မှာ gift catalog ကို ပြင်တဲ့ screen မပါသေးပါ။ Backend မှာ authenticated gift catalog API ရှိပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3e4568dd009cebf0198af76e94a5cc0af28752598047c3811b726b9a7b73cb73 -->
+
+### ဆိုင်ကို ထိန်းချုပ်ရန်
+
+| မီနူး | လုပ်နိုင်တာ |
+| --- | --- |
+| **Store controls** (owner only) | အော်ဒါအသစ်တွေကို ယာယီရပ်ရန်၊ Stars/လက်ဆောင် ရောင်းချမှုကို သီးခြားပိတ်ရန်၊ CryptoBot၊ Platega၊ TON Wallet နဲ့ လက်ဆောင်အတွက် Telegram Stars ပေးချေမှုတွေကို ရွေးဖွင့်ပိတ်ရန်။ Support နဲ့ channel လင့်ခ်တွေကိုလည်း ပြောင်းနိုင်ပါတယ်။ |
+| **Gift catalog** | Gift ID၊ အမည်၊ RUB/Stars စျေး၊ ပုံလင့်ခ်၊ စီမယ့်အစဉ်နဲ့ active status ကို သတ်မှတ်နိုင်ပါတယ်။ အရင်ရှိတဲ့ gift ကို **Edit** နှိပ်ပြီး ပြင်ပါ။ Active ပိတ်ထားရင် ဆိုင်မှာ မပြပါ။ |
+| **Orders** (owner only) | Order ID၊ User ID သို့မဟုတ် payment status နဲ့ ရှာပြီး ကိုက်ညီတဲ့ နောက်ဆုံး အော်ဒါ ၅၀ ရဲ့ ပေးချေမှုနဲ့ ပို့ဆောင်မှု အခြေအနေကို ကြည့်နိုင်ပါတယ်။ |
+
+**Save changes** နှိပ်ပြီးမှ store settings အသက်ဝင်ပါမယ်။ Checkout ပိတ်တာက အော်ဒါအသစ်တွေကိုသာ တားပါတယ်။ ရှိပြီးသား ပေးချေမှု၊ webhook နဲ့ ပို့ဆောင်မှုတွေ ဆက်လုပ်ပါမယ်။ Provider credentials၊ bot token နဲ့ MongoDB connection ကို Railway Variables မှာပဲ ပြင်ပါ။
+
+Report time က Moscow time ဖြစ်ပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Customer Mini App မှာ ဘာတွေပါလဲ
 
 - **Shop:** Stars နဲ့ gifts ရွေး၊ ကိုယ်တိုင် သို့မဟုတ် လက်ခံသူရွေးပြီး payment စတင်နိုင်သည်။ Telegram Premium ခလုတ်ကို လက်ရှိ ပိတ်ထားသည်။
 - **Payments:** Crypto Pay၊ Platega/SBP/card၊ TON Connect နဲ့ Telegram Stars flows တွေရှိသည်။ သက်ဆိုင်ရာ provider နဲ့ delivery credentials ပြည့်စုံမှ အမှန်တကယ် အသုံးပြုနိုင်သည်။
-- **Profile:** account ID၊ purchase history၊ referral link/balance၊ bonus balance နဲ့ promo code ပါသည်။ Support/channel links ကို env ထည့်မှ ပြသည်။
+- **Profile:** account ID၊ purchase history၊ referral link/balance၊ bonus balance နဲ့ promo code ပါသည်။ <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:249003eb1a7c8fea56f3a6ff268a89cd7e09c62eaab8ab6307f12f72b0ea0524 -->
+
+Support/channel links ကို Store controls သို့မဟုတ် Railway Variables မှာ ထည့်မှ ပြသည်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Raffle:** period အလိုက် ဝယ်ယူထားသော Stars၊ leaderboard နဲ့ prize အချက်အလက်ကို ကြည့်နိုင်သည်။
 - **Bot:** owner/admin က `/info`, `/today`, `/report` သုံးနိုင်သည်။ ဥပမာ `/promo PROMO10 10 100 true 2027-12-31` က promo code တစ်ခု သိမ်းသည်။ `/grant 50 1440 1 promo` က bonus claim link ဖန်တီးသည်။ `/broadcast <message>` က users များဆီ message ပို့သည်။
 
