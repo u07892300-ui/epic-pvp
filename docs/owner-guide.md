@@ -15,7 +15,13 @@
 
 ## Owner panel မှာ ဘာတွေပါလဲ
 
-Panel စာသားက လက်ရှိ Russian ဖြစ်ပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4d7dd9b0c9120a89bc535f8b392873d0b7511573a21a0818a7e247bef9f12dff -->
+
+Mini App ၏ Profile → Language မှ English၊ မြန်မာ သို့မဟုတ် Russian ကို ရွေးပါ။ ထိုရွေးချယ်မှုကို owner panel နှင့် payment result စာမျက်နှာများတွင်လည်း အသုံးပြုပါသည်။ Admin ကိုယ်တိုင် ရိုက်ထည့်ထားသည့် စာသားနှင့် Telegram bot messages များသည် ၎င်းတို့၏ မူရင်းဘာသာစကားအတိုင်း ရှိနေပါမည်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Panel menu | လုပ်ဆောင်ချက် | ဥပမာ |
 | --- | --- | --- |

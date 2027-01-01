@@ -535,14 +535,14 @@
 <div id="auth-gate" style="display:none; padding:18px;">
   <div class="card" style="text-align:center; margin-top:20vh;">
     <img src="icon-1.png" style="width:120px; opacity:0.9; margin-bottom:18px;" />
-    <div style="font-size:20px; font-weight:800; margin-bottom:12px;">
+    <div style="font-size:20px; font-weight:800; margin-bottom:12px;" data-i18n="auth_title">
       Вход через Telegram
     </div>
-    <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
+    <div style="color:var(--muted); font-size:14px; margin-bottom:20px;" data-i18n="auth_desc">
       Откройте приложение в Telegram, чтобы продолжить
     </div>
 
-    <a data-mini-app-link class="btn" style="text-decoration:none;">
+    <a data-mini-app-link class="btn" style="text-decoration:none;" data-i18n="auth_open">
       Открыть в Telegram
     </a>
   </div>
@@ -589,13 +589,13 @@
       <div class="auth-gate-inline" style="display:none;">
         <div class="card" style="text-align:center; margin-top:20vh;">
           <img src="icon-1.png" style="width:120px; opacity:0.9; margin-bottom:18px;" />
-          <div style="font-size:20px; font-weight:800; margin-bottom:12px;">
+          <div style="font-size:20px; font-weight:800; margin-bottom:12px;" data-i18n="auth_title">
             Вход через Telegram
           </div>
-          <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
+          <div style="color:var(--muted); font-size:14px; margin-bottom:20px;" data-i18n="auth_desc">
             Откройте приложение в Telegram, чтобы продолжить
           </div>
-          <a data-mini-app-link class="btn" style="text-decoration:none;">
+          <a data-mini-app-link class="btn" style="text-decoration:none;" data-i18n="auth_open">
             Открыть в Telegram
           </a>
         </div>
@@ -610,7 +610,7 @@
             <div><div class="label" data-i18n="username">Username</div><div class="value" id="user-username">—</div></div>
             <div><div class="label" data-i18n="id">ID</div><div class="value" id="user-id">—</div></div>
             <div><div class="label" data-i18n="language">Язык</div>
-              <select id="lang-select" class="select" aria-label="Language selector"><option value="ru">Русский</option><option value="en">English</option></select>
+              <select id="lang-select" class="select" data-i18n-aria="language" aria-label="Language selector"><option value="ru">Русский</option><option value="en">English</option><option value="my">မြန်မာ</option></select>
             </div>
           </div>
         </div>
@@ -679,13 +679,13 @@
   <div class="auth-gate-inline" style="display:none;">
     <div class="card" style="text-align:center; margin-top:20vh;">
       <img src="icon-1.png" style="width:120px; opacity:0.9; margin-bottom:18px;" />
-      <div style="font-size:20px; font-weight:800; margin-bottom:12px;">
+      <div style="font-size:20px; font-weight:800; margin-bottom:12px;" data-i18n="auth_title">
         Вход через Telegram
       </div>
-      <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
+      <div style="color:var(--muted); font-size:14px; margin-bottom:20px;" data-i18n="auth_desc">
         Откройте приложение в Telegram, чтобы продолжить
       </div>
-      <a data-mini-app-link class="btn" style="text-decoration:none;">
+      <a data-mini-app-link class="btn" style="text-decoration:none;" data-i18n="auth_open">
         Открыть в Telegram
       </a>
     </div>
@@ -748,14 +748,14 @@
         <div id="promo-banner-title" style="font-weight:800;margin-bottom:6px;"></div>
         <div id="promo-banner-text" style="color:var(--muted);font-size:13px;"></div>
         <div id="promo-banner-until" style="color:var(--muted);font-size:12px;margin-top:6px;display:none;"></div>
-        <a id="promo-banner-link" href="#" target="_blank" rel="noopener" class="btn secondary" style="margin-top:10px;display:none;">Открыть</a>
+        <a id="promo-banner-link" data-i18n="open" href="#" target="_blank" rel="noopener" class="btn secondary" style="margin-top:10px;display:none;">Открыть</a>
       </div>
       <div class="card actions" role="region" aria-label="Actions">
-        <button id="buy-stars" class="btn" aria-label="Купить Stars" data-i18n="buy_stars">Купить Stars</button>
-        <button id="buy-gifts" class="btn secondary" aria-label="Купить подарки" data-i18n="buy_gifts">Купить подарки</button>
+        <button id="buy-stars" class="btn" data-i18n-aria="buy_stars" aria-label="Купить Stars" data-i18n="buy_stars">Купить Stars</button>
+        <button id="buy-gifts" class="btn secondary" data-i18n-aria="buy_gifts" aria-label="Купить подарки" data-i18n="buy_gifts">Купить подарки</button>
         <button id="buy-premium" class="btn secondary" aria-label="Купить Telegram Premium" data-i18n="telegram_premium" disabled aria-disabled="true">Telegram Premium</button>
       </div>
-      <div class="card" role="region" aria-label="Популярные пакеты">
+      <div class="card" role="region" data-i18n-aria="popular_packages" aria-label="Популярные пакеты">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div style="font-weight:800;font-size:15px" data-i18n="popular_packages">Популярные пакеты</div>
           <div style="color:var(--muted);font-size:13px" data-i18n="players_choice">Выбор игроков</div>
@@ -805,7 +805,7 @@
             <span class="toggle-ui"></span>
             <span class="toggle-text" data-i18n="gift_signature">Добавить подпись</span>
           </label>
-          <input type="text" id="gift-signature" class="qty" placeholder="— Your name" style="display:none;margin-top:10px;" />
+          <input type="text" id="gift-signature" class="qty" data-i18n-placeholder="signature_placeholder" placeholder="— Your name" style="display:none;margin-top:10px;" />
         </div>
       </div>
       <img data-src="selectRecipient.gif" loading="lazy" decoding="async" fetchpriority="low"
@@ -831,29 +831,29 @@
                       style="border-color:#2bb673;color:#2bb673" data-i18n="sbp">
                 СБП (Российские банки)
               </button>
-              <div class="fee-label" id="fee-sbp">Комиссия 8%</div>
+              <div class="fee-label" id="fee-sbp" data-i18n="fee_8">Комиссия 8%</div>
 
               <button class="btn secondary" id="pay-ton"
                       style="border-color:#2a8bf2;color:#2a8bf2" data-i18n="ton_pay">
                 TON Wallet
               </button>
-              <div class="fee-label" id="fee-ton">Комиссия 0%</div>
+              <div class="fee-label" id="fee-ton" data-i18n="fee_0">Комиссия 0%</div>
 
               <button class="btn secondary" id="pay-cryptobot"
                       style="border-color:#3aa3ff;color:#3aa3ff" data-i18n="crypto_bot">
                 CryptoBot
               </button>
-              <div class="fee-label" id="fee-crypto">Комиссия 3%</div>
+              <div class="fee-label" id="fee-crypto" data-i18n="fee_3">Комиссия 3%</div>
 
               <button class="btn secondary" id="pay-stars"
                       style="border-color:#f5a623;color:#f5a623" data-i18n="stars_pay">
                 Stars
               </button>
-              <div class="fee-label" id="fee-stars">Комиссия 0%</div>
+              <div class="fee-label" id="fee-stars" data-i18n="fee_0">Комиссия 0%</div>
             </div>
             <div id="payment-link" style="display:none;margin-top:12px;font-size:12px;">
-              <div id="payment-method-label" style="color:var(--muted);margin-bottom:6px;">Выбранный способ оплаты: —</div>
-              <a id="payment-link-btn" class="btn secondary" style="width:100%;text-decoration:none;text-align:center;" href="#" target="_blank" rel="noopener">
+              <div id="payment-method-label" data-i18n="method_default" style="color:var(--muted);margin-bottom:6px;">Выбранный способ оплаты: —</div>
+              <a id="payment-link-btn" data-i18n="payment_link" class="btn secondary" style="width:100%;text-decoration:none;text-align:center;" href="#" target="_blank" rel="noopener">
                 Перейти к оплате
               </a>
             </div>
@@ -866,13 +866,13 @@
           <div class="auth-gate-inline" style="display:none;">
         <div class="card" style="text-align:center; margin-top:20vh;">
           <img src="icon-1.png" style="width:120px; opacity:0.9; margin-bottom:18px;" />
-          <div style="font-size:20px; font-weight:800; margin-bottom:12px;">
+          <div style="font-size:20px; font-weight:800; margin-bottom:12px;" data-i18n="auth_title">
             Вход через Telegram
           </div>
-          <div style="color:var(--muted); font-size:14px; margin-bottom:20px;">
+          <div style="color:var(--muted); font-size:14px; margin-bottom:20px;" data-i18n="auth_desc">
             Откройте приложение в Telegram, чтобы продолжить
           </div>
-          <a data-mini-app-link class="btn" style="text-decoration:none;">
+          <a data-mini-app-link class="btn" style="text-decoration:none;" data-i18n="auth_open">
             Открыть в Telegram
           </a>
         </div>
@@ -935,6 +935,7 @@
   </nav>
 </div>
 <script src="/js/tonconnect-ui.min.js"></script>
+<script src="/js/locales.js"></script>
 <script defer src="/js/owner-panel.js"></script>
 <script src="/mini-app-config.js"></script>
 <script>
@@ -999,7 +1000,11 @@ function clearPromo(reasonText = "") {
   const input = document.getElementById("promo-input");
   if (input) input.value = "";
   const status = document.getElementById("promo-status");
-  if (status && reasonText) status.textContent = reasonText;
+  if (status && reasonText) {
+    status.removeAttribute("data-i18n");
+    status.removeAttribute("data-i18n-values");
+    status.textContent = reasonText;
+  }
   refreshStarsPricing();
 }
 
@@ -1257,6 +1262,30 @@ const translations = {
     }
   };
 
+for (const [lang, entries] of Object.entries(window.moreStarsLocales)) {
+  translations[lang] = { ...(translations[lang] || {}), ...entries };
+}
+function t(key, values = {}) {
+  const template = translations[currentLang]?.[key] || translations.en[key] || key;
+  return template.replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? ""));
+}
+
+const giftNames = {
+  'Мишка Пасха': 'gift_easter', 'Мишка 1 апреля': 'gift_april',
+  'Мишка Святой Патрик': 'gift_patrick', 'Мишка 8 марта': 'gift_march',
+  'Мишка 14 февраля': 'gift_valentine', 'Сердце 14 февраля': 'gift_heart',
+  'Мишка Новый Год': 'gift_newyear', 'Елка Новый Год': 'gift_tree',
+};
+function displayProductTitle(pkg) {
+  if (pkg.product_type === 'premium' && pkg.months) return t('premium_months', {months: pkg.months});
+  const key = giftNames[pkg.title];
+  return key ? t(key) : pkg.title;
+}
+function displayBadge(badge) {
+  const key = 'badge_' + badge.toLowerCase();
+  return translations[currentLang]?.[key] ? t(key) : badge;
+}
+
 // Навигация
 document.querySelectorAll('.nav-item').forEach(n=>{
   n.addEventListener('click',()=>switchPage(n.dataset.page,n));
@@ -1299,9 +1328,7 @@ function getNumericUserId() {
   const raw = document.getElementById("user-id").textContent || "";
   const userId = raw.trim();
   if (!/^\d+$/.test(userId)) {
-    const msg = currentLang === "ru"
-      ? "Откройте приложение в Telegram, чтобы оплатить."
-      : "Open the app in Telegram to proceed with payment.";
+    const msg = t("telegram_required");
     alert(msg);
     return null;
   }
@@ -1338,11 +1365,9 @@ function refreshStarsPricing() {
 }
 
 document.getElementById("pay-cryptobot").onclick = async () => {
-  if (!currentPurchase || !currentPurchase.price) return alert("Сначала выберите товар");
+  if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
   if (currentPurchase.product_type !== "stars" && currentPurchase.product_type !== "gift" && currentPurchase.product_type !== "premium") {
-    const msg = currentLang === "ru"
-      ? "Сейчас доступна оплата только для Stars, Premium и подарков."
-      : "Only Stars, Premium and Gifts payments are available right now.";
+    const msg = t("unsupported_product");
     alert(msg);
     return;
   }
@@ -1405,20 +1430,18 @@ document.getElementById("pay-cryptobot").onclick = async () => {
         }
       }, 5000);
     } else {
-      alert("Ошибка при создании инвойса");
+      alert(t("invoice_error"));
     }
   } catch (err) {
     console.error("Ошибка оплаты через CryptoBot:", err);
-    alert("Не удалось создать платеж. Попробуйте еще раз.");
+    alert(t("payment_error"));
   }
 };
 
 async function startPlategaPayment(paymentMethod, paymentLabel) {
-  if (!currentPurchase || !currentPurchase.price) return alert("Сначала выберите товар");
+  if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
   if (currentPurchase.product_type !== "stars" && currentPurchase.product_type !== "gift" && currentPurchase.product_type !== "premium") {
-    const msg = currentLang === "ru"
-      ? "Сейчас доступна оплата только для Stars, Premium и подарков."
-      : "Only Stars, Premium and Gifts payments are available right now.";
+    const msg = t("unsupported_product");
     alert(msg);
     return;
   }
@@ -1431,7 +1454,7 @@ async function startPlategaPayment(paymentMethod, paymentLabel) {
     const paymentLink = document.getElementById("payment-link");
     const paymentMethodLabelEl = document.getElementById("payment-method-label");
     if (paymentLink && paymentMethodLabelEl) {
-      paymentMethodLabelEl.textContent = `Выбранный способ оплаты: ${paymentLabel}. Ссылка генерируется...`;
+      paymentMethodLabelEl.textContent = t("generating_link", {method: paymentLabel});
       paymentLink.style.display = "block";
     }
 
@@ -1461,14 +1484,12 @@ async function startPlategaPayment(paymentMethod, paymentLabel) {
       localStorage.setItem("plategaLastError", errText);
       console.error("Platega error:", response.status, raw);
       if (raw.includes("Invalid or expired promo")) {
-        const msg = currentLang === "ru"
-          ? "Промокод истек или недействителен. Скидка сброшена."
-          : "Promo expired or invalid. Discount cleared.";
+        const msg = t("promo_expired");
         clearPromo(msg);
       }
       const paymentLink = document.getElementById("payment-link");
       const paymentMethodLabelEl = document.getElementById("payment-method-label");
-      if (paymentMethodLabelEl) paymentMethodLabelEl.textContent = "Не удалось создать платеж.";
+      if (paymentMethodLabelEl) paymentMethodLabelEl.textContent = t("payment_error");
       if (paymentLink) paymentLink.style.display = "none";
       throw new Error("Platega request failed");
     }
@@ -1483,7 +1504,7 @@ async function startPlategaPayment(paymentMethod, paymentLabel) {
       console.error("Platega non-JSON response:", raw);
       const paymentLink = document.getElementById("payment-link");
       const paymentMethodLabelEl = document.getElementById("payment-method-label");
-      if (paymentMethodLabelEl) paymentMethodLabelEl.textContent = "Не удалось создать платеж.";
+      if (paymentMethodLabelEl) paymentMethodLabelEl.textContent = t("payment_error");
       if (paymentLink) paymentLink.style.display = "none";
       throw new Error("Invalid response from server");
     }
@@ -1495,7 +1516,7 @@ async function startPlategaPayment(paymentMethod, paymentLabel) {
       const paymentLinkBtn = document.getElementById("payment-link-btn");
       const paymentMethodLabelEl = document.getElementById("payment-method-label");
       if (paymentLink && paymentLinkBtn && paymentMethodLabelEl) {
-        paymentMethodLabelEl.textContent = `Выбранный способ оплаты: ${paymentLabel}`;
+        paymentMethodLabelEl.textContent = t("selected_method", {method: paymentLabel});
         paymentLinkBtn.href = payUrl;
         paymentLinkBtn.onclick = (e) => {
           if (window.Telegram?.WebApp?.openLink) {
@@ -1531,28 +1552,26 @@ async function startPlategaPayment(paymentMethod, paymentLabel) {
       }, 5000);
     } else {
       console.error("Platega response missing redirect", data);
-      alert("Ошибка при создании платежа");
+      alert(t("payment_error"));
     }
   } catch (err) {
     console.error("Ошибка оплаты через СБП:", err);
-    alert("Не удалось создать платеж. Попробуйте еще раз.");
+    alert(t("payment_error"));
   }
 }
 
-document.getElementById("pay-sbp").onclick = () => startPlategaPayment(2, "СБП");
+document.getElementById("pay-sbp").onclick = () => startPlategaPayment(2, t("sbp"));
 
 document.getElementById("pay-ton").onclick = async () => {
-  if (!currentPurchase || !currentPurchase.price) return alert("Сначала выберите товар");
+  if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
   if (currentPurchase.product_type !== "stars" && currentPurchase.product_type !== "gift" && currentPurchase.product_type !== "premium") {
-    const msg = currentLang === "ru"
-      ? "Сейчас доступна оплата только для Stars, Premium и подарков."
-      : "Only Stars, Premium and Gifts payments are available right now.";
+    const msg = t("unsupported_product");
     alert(msg);
     return;
   }
   const ui = getTonConnectUI();
   if (!ui) {
-    alert("TON Connect не доступен. Попробуйте позже.");
+    alert(t("ton_unavailable"));
     return;
   }
 
@@ -1584,12 +1603,10 @@ document.getElementById("pay-ton").onclick = async () => {
       const raw = await response.text();
       console.error("TON Connect error:", response.status, raw);
       if (raw.includes("Invalid or expired promo")) {
-        const msg = currentLang === "ru"
-          ? "Промокод истек или недействителен. Скидка сброшена."
-          : "Promo expired or invalid. Discount cleared.";
+        const msg = t("promo_expired");
         clearPromo(msg);
       }
-      alert("Не удалось создать платеж. Попробуйте еще раз.");
+      alert(t("payment_error"));
       return;
     }
 
@@ -1628,16 +1645,14 @@ document.getElementById("pay-ton").onclick = async () => {
     }, 5000);
   } catch (err) {
     console.error("Ошибка оплаты через TON:", err);
-    alert("Не удалось создать платеж. Попробуйте еще раз.");
+    alert(t("payment_error"));
   }
 };
 
 document.getElementById("pay-stars").onclick = async () => {
-  if (!currentPurchase || !currentPurchase.price) return alert("Сначала выберите товар");
+  if (!currentPurchase || !currentPurchase.price) return alert(t("choose_product"));
   if (currentPurchase.product_type !== "gift") {
-    const msg = currentLang === "ru"
-      ? "Оплата звёздами доступна только для подарков."
-      : "Stars payment is available only for gifts.";
+    const msg = t("stars_gifts_only");
     alert(msg);
     return;
   }
@@ -1663,14 +1678,14 @@ document.getElementById("pay-stars").onclick = async () => {
     if (!response.ok) {
       const raw = await response.text();
       console.error("Stars invoice error:", response.status, raw);
-      alert("Не удалось создать инвойс звёздами. Попробуйте позже.");
+      alert(t("stars_invoice_error"));
       return;
     }
     const data = await response.json();
     const link = data?.invoice_link;
     const invoiceSlug = data?.invoice_slug || (link ? link.split("/").pop().split("?")[0] : "");
     if (!link) {
-      alert("Инвойс не получен. Попробуйте позже.");
+      alert(t("invoice_missing"));
       return;
     }
     const handleInvoiceClosed = async (event) => {
@@ -1721,7 +1736,7 @@ document.getElementById("pay-stars").onclick = async () => {
     }, 5000);
   } catch (err) {
     console.error("Ошибка оплаты звёздами:", err);
-    alert("Не удалось создать инвойс звёздами. Попробуйте позже.");
+    alert(t("stars_invoice_error"));
   }
 };
 
@@ -1863,19 +1878,23 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") historyModal.classList.remove("open");
 });
 
+function setLocalizedNotice(element, key, values = {}) {
+  element.dataset.i18n = key;
+  element.dataset.i18nValues = JSON.stringify(values);
+  element.textContent = t(key, values);
+}
+
 // Promo code
 document.getElementById("promo-apply").addEventListener("click", async () => {
   const input = document.getElementById("promo-input");
   const status = document.getElementById("promo-status");
   const code = (input.value || "").trim().toUpperCase();
   if (!code) return;
-  status.textContent = currentLang === "ru" ? "Проверяем промокод..." : "Checking promo...";
+  setLocalizedNotice(status, "promo_checking");
 
   const userId = getNumericUserId();
   if (!userId) {
-    status.textContent = currentLang === "ru"
-      ? "Нужен Telegram ID для промокода."
-      : "Telegram ID is required for promo.";
+    setLocalizedNotice(status, "promo_telegram");
     return;
   }
 
@@ -1893,21 +1912,17 @@ document.getElementById("promo-apply").addEventListener("click", async () => {
     res = null;
   }
   if (!res) {
-    status.textContent = currentLang === "ru"
-      ? "Промокод недоступен: таймаут/сеть."
-      : "Promo unavailable: timeout/network.";
+    setLocalizedNotice(status, "promo_network");
     return;
   }
   if (!res.ok) {
-    status.textContent = currentLang === "ru"
-      ? `Промокод недоступен: ошибка ${res.status}.`
-      : `Promo unavailable: error ${res.status}.`;
+    setLocalizedNotice(status, "promo_error", {status: res.status});
     clearPromo();
     return;
   }
   const data = await res.json();
   if (!data.valid) {
-    status.textContent = translations[currentLang]?.promo_invalid || "Invalid promo code";
+    setLocalizedNotice(status, "promo_invalid");
     clearPromo();
     return;
   }
@@ -1916,7 +1931,7 @@ document.getElementById("promo-apply").addEventListener("click", async () => {
   promoCode = code;
   localStorage.setItem("promoPercent", String(promoPercent));
   localStorage.setItem("promoCode", promoCode);
-  status.textContent = `${translations[currentLang]?.promo_applied || "Promo applied"} ${promoPercent}%`;
+  setLocalizedNotice(status, "promo_applied_value", {percent: promoPercent});
   refreshStarsPricing();
 });
 
@@ -1932,9 +1947,7 @@ document.getElementById('to-self').addEventListener('click', () => {
     if (user.username) selfUser = `@${user.username}`;
   }
   if (!selfUser) {
-    const msg = currentLang === "ru"
-      ? "Для покупки себе нужен Telegram username. Установите username в настройках Telegram."
-      : "A Telegram username is required to buy for yourself. Set a username in Telegram settings.";
+    const msg = t("self_username");
     alert(msg);
     return;
   }
@@ -2019,7 +2032,7 @@ function openPaymentPage(pkg) {
   trackEvent("select_product");
 
   // Заголовок покупки
-  document.getElementById("payment-title").textContent = pkg.title;
+  document.getElementById("payment-title").textContent = displayProductTitle(pkg);
 
   // Сумма
   document.getElementById("payment-amount").textContent = `${pkg.price}`;
@@ -2105,9 +2118,7 @@ async function loadPublicSettings() {
     }
     if (bannerUntil) {
       if (data.banner_until) {
-        bannerUntil.textContent = currentLang === "ru"
-          ? `Действует до: ${data.banner_until}`
-          : `Valid until: ${data.banner_until}`;
+        bannerUntil.textContent = t("valid_until", {date: data.banner_until});
         bannerUntil.style.display = "block";
       } else {
         bannerUntil.style.display = "none";
@@ -2152,12 +2163,12 @@ function renderPopular(){
   popularPackages.forEach((pkg,i)=>{
     const card=el('div',{class:'pkg',role:'button',tabindex:'0','aria-label':`${pkg.title} ${pkg.price}`});
     const topChildren = [el('div',{class:'title',text:pkg.title})];
-    if (pkg.badge) topChildren.push(el('div',{class:'badge',text:pkg.badge}));
+    if (pkg.badge) topChildren.push(el('div',{class:'badge',text:displayBadge(pkg.badge)}));
     const top=el('div',{class:'top-row'}, topChildren);
   const perStar = (pkg.product_type === 'stars' && pkg.quantity) ? getStarsRate(pkg.quantity) : null;
   const priceWrap = el('div',{class:'price-wrap'},[
       el('div',{class:'price',text:pkg.price}),
-      perStar !== null ? el('div',{class:'rate',text:`${perStar.toFixed(2)}/шт`}) : null
+      perStar !== null ? el('div',{class:'rate',text:`${perStar.toFixed(2)}/${t("per_star")}`}) : null
     ].filter(Boolean));
   const bottom=el('div',{style:'display:flex;justify-content:space-between;align-items:center'},[
       priceWrap,
@@ -2290,15 +2301,11 @@ function shareReferralLink() {
   const linkEl = document.getElementById('ref-link');
   const link = linkEl?.href || "";
   if (!link || link === "#") {
-    const msg = currentLang === "ru"
-      ? "Сначала откройте приложение в Telegram."
-      : "Please open the app in Telegram first.";
+    const msg = t("open_telegram_first");
     alert(msg);
     return;
   }
-  const text = currentLang === "ru"
-    ? "Присоединяйся к More Stars — звезды дешевле по моей ссылке."
-    : "Join More Stars — get Stars for less with my link.";
+  const text = t("share_text");
   const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
 
   if (window.Telegram?.WebApp?.openTelegramLink) {
@@ -2311,9 +2318,7 @@ function shareReferralLink() {
   }
   if (navigator.clipboard?.writeText) {
     navigator.clipboard.writeText(`${text} ${link}`).then(() => {
-      const msg = currentLang === "ru"
-        ? "Ссылка скопирована."
-        : "Link copied.";
+      const msg = t("link_copied");
       alert(msg);
     });
     return;
@@ -2335,13 +2340,13 @@ function formatOrderProduct(order) {
     return `Stars x${order.quantity}`;
   }
   if (order.product_type === "premium" && order.months) {
-    return `Premium ${order.months} month(s)`;
+    return t("premium_months", {months: order.months});
   }
   if (order.product_type === "ads" && order.amount) {
     return `Ads amount ${order.amount}`;
   }
   if (order.product_type === "gift") {
-    return order.gift_title ? `Gift ${order.gift_title}` : `Gift #${order.gift_id || ""}`.trim();
+    return order.gift_title ? t("gift") + " " + displayProductTitle({title: order.gift_title}) : (t("gift") + " #" + (order.gift_id || "")).trim();
   }
   return order.product_type || "Unknown";
 }
@@ -2368,17 +2373,17 @@ function renderHistoryItems(orders, targetListId, targetEmptyId, compact = false
 
     let giftStatus = "";
     if (order.product_type === "gift" && order.gift_status && order.gift_status !== "success") {
-      giftStatus = ` • gift: ${order.gift_status}`;
+      giftStatus = ` • ${t("gift")}: ${translations[currentLang]?.["status_" + order.gift_status] || order.gift_status}`;
     }
     let premiumStatus = "";
     if (order.product_type === "premium" && order.premium_status && order.premium_status !== "success") {
-      premiumStatus = ` • premium: ${order.premium_status}`;
+      premiumStatus = ` • Premium: ${translations[currentLang]?.["status_" + order.premium_status] || order.premium_status}`;
     }
 
     card.innerHTML = `
       <div><b>${formatOrderProduct(order)}</b> — ${order.amount_rub} ₽ (${order.currency})</div>
-      <div style="font-size:12px;color:var(--muted);">Кому: ${order.recipient || "self"}</div>
-      <div style="color:${color}; font-size:12px;">${new Date(order.timestamp).toLocaleString()} — ${order.status}${giftStatus}${premiumStatus}</div>
+      <div style="font-size:12px;color:var(--muted);">${t("recipient")}: ${order.recipient === "self" ? t("self") : (order.recipient || "—")}</div>
+      <div style="color:${color}; font-size:12px;">${new Date(order.timestamp).toLocaleString()} — ${translations[currentLang]?.["status_" + order.status] || order.status}${giftStatus}${premiumStatus}</div>
     `;
     if (list) list.appendChild(card);
   });
@@ -2512,10 +2517,10 @@ async function loadRaffle(retries = 4) {
   if (datesEl) {
     const dates = (data.next_draws || []).map(d => {
       const dt = new Date(d);
-      return dt.toLocaleDateString(currentLang === "ru" ? "ru-RU" : "en-US", { day: "2-digit", month: "long" });
+      return dt.toLocaleDateString(({ru: "ru-RU", en: "en-US", my: "my-MM"})[currentLang], { day: "2-digit", month: "long" });
     });
     datesEl.textContent = dates.length
-      ? (currentLang === "ru" ? `Ближайшие даты: ${dates.join(" • ")}` : `Next draws: ${dates.join(" • ")}`)
+      ? t("next_draws", {dates: dates.join(" • ")})
       : "";
   }
 
@@ -2602,9 +2607,7 @@ async function loadRaffle(retries = 4) {
   if (userChance) {
     const u = data.user || {};
     const chance = Number(u.chance_percent || 0).toFixed(2);
-    userChance.textContent = currentLang === "ru"
-      ? `Шанс на победу: ${chance}%`
-      : `Winning chance: ${chance}%`;
+    userChance.textContent = t("winning_chance", {chance});
   }
 
   const drawDay = !!data.draw_day;
@@ -2620,9 +2623,7 @@ async function loadRaffle(retries = 4) {
       const w = data.winner;
       const name = w.display ? w.display : `id ${w.user_id}`;
       winnerEl.style.display = "block";
-      winnerEl.textContent = currentLang === "ru"
-        ? `Победитель дня: ${name} — ${w.total_stars || 0} ⭐`
-        : `Winner of the day: ${name} — ${w.total_stars || 0} ⭐`;
+      winnerEl.textContent = t("winner_day", {name, stars: w.total_stars || 0});
     } else {
       winnerEl.style.display = "none";
     }
@@ -2633,8 +2634,8 @@ async function loadRaffle(retries = 4) {
   const prizeDesc = document.getElementById("raffle-prize-desc");
   const prizeImage = document.getElementById("raffle-prize-image");
   const prizeLink = document.getElementById("raffle-prize-link");
-  if (prizeTitle) prizeTitle.textContent = prize.title || "";
-  if (prizeDesc) prizeDesc.textContent = prize.description || "";
+  if (prizeTitle) prizeTitle.textContent = prize.title === "NFT-подарок или бонусные звёзды" ? t("prize_default_title") : (prize.title || "");
+  if (prizeDesc) prizeDesc.textContent = prize.description === "Победитель получит приз после розыгрыша." ? t("prize_default_desc") : (prize.description || "");
   if (prizeImage) {
     const url = prize.image || "";
     const isImage = /\.(png|jpe?g|gif|webp)$/i.test(url);
@@ -2688,7 +2689,7 @@ function renderGrid(gridId, packages){
 
     if(pkg.custom){
       // Кастомная карточка
-      const title = el('div', { class: 'title', text: pkg.title });
+      const title = el('div', { class: 'title', text: t("custom_stars") });
       const input = el('input', {
         type: 'number',
         class: 'qty',
@@ -2743,8 +2744,8 @@ function renderGrid(gridId, packages){
           fallback.style.display = 'block';
         };
         const media = el('div', { class: 'gift-media' }, [img, fallback]);
-        const tag = el('div', { class: 'gift-tag', text: 'Gift' });
-        const normalizedTitle = (pkg.title || "").replace(/\bНГ\b/gi, "Новый Год");
+        const tag = el('div', { class: 'gift-tag', text: t('gift') });
+        const normalizedTitle = (displayProductTitle(pkg) || "").replace(/\bНГ\b/gi, "Новый Год");
         const displayTitle = normalizedTitle.replace(/^(\S+)\s+(.+)$/, "$1\n$2");
         const title = el('div', { class: 'title', text: displayTitle || pkg.title });
         const price = el('div', { class: 'gift-price', text: pkg.price });
@@ -2757,14 +2758,14 @@ function renderGrid(gridId, packages){
         card.appendChild(btn);
       } else {
         const topChildren = [el('div', { class: 'title', text: pkg.title })];
-        if(pkg.badge) topChildren.push(el('div', { class: 'badge', text: pkg.badge }));
+        if(pkg.badge) topChildren.push(el('div', { class: 'badge', text: displayBadge(pkg.badge) }));
 
         const top = el('div', { class: 'top-row' }, topChildren);
 
         const perStar = (pkg.product_type === 'stars' && pkg.quantity) ? getStarsRate(pkg.quantity) : null;
         const priceWrap = el('div', { class: 'price-wrap' }, [
           el('div', { class: 'price', text: pkg.price }),
-          perStar !== null ? el('div', { class: 'rate', text: `${perStar.toFixed(2)}/шт` }) : null
+          perStar !== null ? el('div', { class: 'rate', text: `${perStar.toFixed(2)}/${t("per_star")}` }) : null
         ].filter(Boolean));
         const bottom = el('div', { class: 'bottom-row' }, [
           priceWrap,
@@ -2906,14 +2907,14 @@ function openSuccessPage(pkg, orderId = null) {
     return;
   }
   // Кодируем название пакета для URL
-  const pkgTitle = encodeURIComponent(pkg.title);
+  const pkgTitle = encodeURIComponent(displayProductTitle(pkg));
   window.location.href = `/success.html?title=${pkgTitle}`;
 }
 
 // Вызывается при ошибке оплаты
 function openFailurePage(pkg) {
   if(pkg && pkg.title){
-    const pkgTitle = encodeURIComponent(pkg.title);
+    const pkgTitle = encodeURIComponent(displayProductTitle(pkg));
     window.location.href = `/failure.html?title=${pkgTitle}`;
   } else {
     window.location.href = `/failure.html`;
@@ -2935,8 +2936,12 @@ function applyTranslations() {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.getAttribute('data-i18n');
     if (translations[currentLang] && translations[currentLang][key]) {
-      el.textContent = translations[currentLang][key];
+      const values = el.dataset.i18nValues ? JSON.parse(el.dataset.i18nValues) : {};
+      el.textContent = t(key, values);
     }
+  });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+    el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
   });
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     const key = el.getAttribute('data-i18n-placeholder');
@@ -2950,6 +2955,10 @@ function setLanguage(lang) {
   currentLang = translations[lang] ? lang : 'ru';
   document.documentElement.lang = currentLang;
   applyTranslations();
+  renderPopular();
+  renderGrid('stars-grid', starsPackages);
+  if (currentPage === 'raffle') loadRaffle();
+  if (currentPage === 'profile') loadProfileSummary();
 }
 
 async function initWebApp() {
@@ -2984,6 +2993,17 @@ async function initWebApp() {
 }
 // Вызываем initWebApp сразу после загрузки HTML
 window.addEventListener("DOMContentLoaded", async () => {
+  const langSelect = document.getElementById('lang-select');
+  langSelect.addEventListener('change', () => {
+    const lang = langSelect.value;
+    setLanguage(lang);
+    localStorage.setItem('lang', lang);
+  });
+
+  const savedLang = localStorage.getItem('lang') || currentLang;
+  langSelect.value = savedLang;
+  setLanguage(savedLang);
+
 
   const isTelegram = !!window.Telegram?.WebApp?.initDataUnsafe?.user;
 
@@ -3030,16 +3050,6 @@ window.addEventListener("DOMContentLoaded", async () => {
   }
 
   // --- Селектор языка ---
-  const langSelect = document.getElementById('lang-select');
-  langSelect.addEventListener('change', () => {
-    const lang = langSelect.value;
-    setLanguage(lang);
-    localStorage.setItem('lang', lang);
-  });
-
-  const savedLang = localStorage.getItem('lang') || currentLang;
-  langSelect.value = savedLang;
-  setLanguage(savedLang);
   loadProfileSummary();
   refreshStarsPricing();
 

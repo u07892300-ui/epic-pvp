@@ -241,17 +241,17 @@
   <section id="failure-page" class="page" style="display:block; margin-top: 10px; margin-left: 10px; margin-right: 10px;">
     <div class="card" style="text-align:center;padding:22px; margin-top: 10px;" >
 
-      <div id="failure-title" style="font-weight:800;font-size:18px;margin-bottom:10px; color:#ff4d4f;">
+      <div id="failure-title" data-i18n="payment_failed" style="font-weight:800;font-size:18px;margin-bottom:10px; color:#ff4d4f;">
         Оплата не прошла
       </div>
 
-      <div id="failure-desc" style="font-size:15px;color:var(--muted);margin-bottom:22px">
+      <div id="failure-desc" data-i18n="payment_failed_desc" style="font-size:15px;color:var(--muted);margin-bottom:22px">
         К сожалению, оплата не была завершена. Попробуйте ещё раз.
       </div>
 
       <div class="actions">
-        <button class="btn" onclick="window.location='payment.html'">Попробовать снова</button>
-        <button class="btn secondary" onclick="window.location='index.html'">Вернуться в магазин</button>
+        <button data-i18n="retry" class="btn" onclick="window.location='payment.html'">Попробовать снова</button>
+        <button data-i18n="back_to_shop" class="btn secondary" onclick="window.location='index.html'">Вернуться в магазин</button>
       </div>
     </div>
 
@@ -260,12 +260,14 @@
          style="width:200px;margin:60px auto 0;display:block;opacity:0.9;" />
   </section>
 
+  <script src="/js/locales.js"></script>
+  <script src="/js/result-locale.js"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const title = params.get('title');
     if(title){
       document.getElementById('failure-desc').textContent =
-        `Не удалось оплатить: ${title}. Попробуйте другой способ оплаты.`;
+        resultText("payment_failed_for", {title});
     }
   </script>
 

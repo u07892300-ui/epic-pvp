@@ -1,0 +1,530 @@
+const adminLanguage = ['en', 'my'].includes(localStorage.getItem('lang')) ? localStorage.getItem('lang') : 'ru';
+const adminTranslations = {
+  "Admin Access": {
+    "en": "Admin Access",
+    "my": "စီမံခန့်ခွဲမှု ဝင်ရန်"
+  },
+  "Admin Login": {
+    "en": "Admin Login",
+    "my": "စီမံခန့်ခွဲမှု ဝင်ရန်"
+  },
+  "Request one-time code in Telegram, then enter it here.": {
+    "en": "Request one-time code in Telegram, then enter it here.",
+    "my": "Telegram မှတစ်ကြိမ်သုံးကုဒ် တောင်းပြီး ဤနေရာတွင် ထည့်ပါ။"
+  },
+  "Send code": {
+    "en": "Send code",
+    "my": "ကုဒ်တောင်းရန်"
+  },
+  "Verify": {
+    "en": "Verify",
+    "my": "အတည်ပြုရန်"
+  },
+  "6-digit code": {
+    "en": "6-digit code",
+    "my": "ဂဏန်း ၆ လုံးကုဒ်"
+  },
+  "Админка": {
+    "en": "Admin",
+    "my": "စီမံခန့်ခွဲမှု"
+  },
+  "Панель администратора": {
+    "en": "Admin panel",
+    "my": "စီမံခန့်ခွဲမှု"
+  },
+  "Дашборд": {
+    "en": "Dashboard",
+    "my": "အကျဉ်းချုပ်"
+  },
+  "Аналитика": {
+    "en": "Analytics",
+    "my": "စာရင်းအချက်အလက်"
+  },
+  "Пользователи": {
+    "en": "Users",
+    "my": "အသုံးပြုသူများ"
+  },
+  "Промокоды": {
+    "en": "Promo codes",
+    "my": "ပရိုမိုကုဒ်များ"
+  },
+  "Бонусы": {
+    "en": "Bonuses",
+    "my": "ဘောနပ်စ်များ"
+  },
+  "Розыгрыш": {
+    "en": "Raffle",
+    "my": "ကံစမ်းမဲ"
+  },
+  "Настройки": {
+    "en": "Settings",
+    "my": "ဆက်တင်များ"
+  },
+  "Аудит · 24 часа": {
+    "en": "Audit · 24 hours",
+    "my": "မှတ်တမ်း · ၂၄ နာရီ"
+  },
+  "Аудит · Последние": {
+    "en": "Audit · Recent",
+    "my": "မှတ်တမ်း · နောက်ဆုံး"
+  },
+  "Обновить": {
+    "en": "Refresh",
+    "my": "ပြန်လည်စစ်ရန်"
+  },
+  "Загрузка...": {
+    "en": "Loading...",
+    "my": "ဖွင့်နေသည်..."
+  },
+  "Последние 200 оплаченных заказов на звёзды.": {
+    "en": "Latest 200 paid Stars orders.",
+    "my": "နောက်ဆုံး ငွေပေးပြီး Stars order ၂၀၀။"
+  },
+  "Графики по дням (30 дней)": {
+    "en": "Daily charts (30 days)",
+    "my": "နေ့စဉ်ဇယား (ရက် ၃၀)"
+  },
+  "Выручка, ₽": {
+    "en": "Revenue, ₽",
+    "my": "ဝင်ငွေ၊ ₽"
+  },
+  "Прибыль, ₽": {
+    "en": "Profit, ₽",
+    "my": "အမြတ်၊ ₽"
+  },
+  "Заказы, шт": {
+    "en": "Orders",
+    "my": "အော်ဒါများ"
+  },
+  "Открытия": {
+    "en": "Opens",
+    "my": "ဖွင့်ကြည့်မှု"
+  },
+  "Период:": {
+    "en": "Period:",
+    "my": "ကာလ:"
+  },
+  "Воронка (уник.):": {
+    "en": "Funnel (unique):",
+    "my": "အသုံးပြုသူအဆင့်များ:"
+  },
+  "Открыли": {
+    "en": "Opened",
+    "my": "ဖွင့်ကြည့်"
+  },
+  "Выбрали": {
+    "en": "Selected",
+    "my": "ရွေးချယ်"
+  },
+  "Оплатили": {
+    "en": "Paid",
+    "my": "ငွေပေးချေ"
+  },
+  "Выручка": {
+    "en": "Revenue",
+    "my": "ဝင်ငွေ"
+  },
+  "Себестоимость": {
+    "en": "Cost",
+    "my": "ကုန်ကျစရိတ်"
+  },
+  "Прибыль": {
+    "en": "Profit",
+    "my": "အမြတ်"
+  },
+  "Провайдеры": {
+    "en": "Providers",
+    "my": "ဝန်ဆောင်မှုပေးသူများ"
+  },
+  "Провайдер": {
+    "en": "Provider",
+    "my": "ဝန်ဆောင်မှုပေးသူ"
+  },
+  "Заказы": {
+    "en": "Orders",
+    "my": "အော်ဒါများ"
+  },
+  "Выручка ₽": {
+    "en": "Revenue ₽",
+    "my": "ဝင်ငွေ ₽"
+  },
+  "Себестоимость ₽": {
+    "en": "Cost ₽",
+    "my": "ကုန်ကျစရိတ် ₽"
+  },
+  "Прибыль ₽": {
+    "en": "Profit ₽",
+    "my": "အမြတ် ₽"
+  },
+  "Конв. %": {
+    "en": "Conversion %",
+    "my": "ပြောင်းလဲမှု %"
+  },
+  "ТОП пользователей (выручка)": {
+    "en": "Top users (revenue)",
+    "my": "ဝင်ငွေအများဆုံး အသုံးပြုသူများ"
+  },
+  "Поиск пользователей и прибыль": {
+    "en": "User search and profit",
+    "my": "အသုံးပြုသူနှင့် အမြတ်ရှာရန်"
+  },
+  "Поиск (id / @username)": {
+    "en": "Search (ID / @username)",
+    "my": "ရှာရန် (ID / @username)"
+  },
+  "Период (дней)": {
+    "en": "Period (days)",
+    "my": "ကာလ (ရက်)"
+  },
+  "Искать": {
+    "en": "Search",
+    "my": "ရှာရန်"
+  },
+  "Пользователь": {
+    "en": "User",
+    "my": "အသုံးပြုသူ"
+  },
+  "Все": {
+    "en": "All",
+    "my": "အားလုံး"
+  },
+  "Активные": {
+    "en": "Active",
+    "my": "အသုံးပြုနိုင်"
+  },
+  "Истёкшие": {
+    "en": "Expired",
+    "my": "သက်တမ်းကုန်"
+  },
+  "Использованы": {
+    "en": "Used",
+    "my": "သုံးပြီး"
+  },
+  "Код": {
+    "en": "Code",
+    "my": "ကုဒ်"
+  },
+  "Исп.": {
+    "en": "Used",
+    "my": "သုံးစွဲမှု"
+  },
+  "Статус": {
+    "en": "Status",
+    "my": "အခြေအနေ"
+  },
+  "До": {
+    "en": "Until",
+    "my": "သက်တမ်း"
+  },
+  "Создан": {
+    "en": "Created",
+    "my": "ဖန်တီးသည့်ရက်"
+  },
+  "Источник": {
+    "en": "Source",
+    "my": "ရင်းမြစ်"
+  },
+  "Звёзды": {
+    "en": "Stars",
+    "my": "Stars"
+  },
+  "Массовая выдача бонусов": {
+    "en": "Bulk bonus grants",
+    "my": "ဘောနပ်စ်အစုလိုက်ပေးရန်"
+  },
+  "User IDs (через запятую/пробел/перенос)": {
+    "en": "User IDs (comma, space or new line)",
+    "my": "User ID များ (ကော်မာ၊ space သို့မဟုတ် စာကြောင်းခြားပါ)"
+  },
+  "TTL (мин)": {
+    "en": "TTL (minutes)",
+    "my": "သက်တမ်း (မိနစ်)"
+  },
+  "Выдать бонусы": {
+    "en": "Grant bonuses",
+    "my": "ဘောနပ်စ်ပေးရန်"
+  },
+  "Управление розыгрышем": {
+    "en": "Raffle management",
+    "my": "ကံစမ်းမဲ စီမံရန်"
+  },
+  "Сбросить период": {
+    "en": "Reset period",
+    "my": "ကာလပြန်စရန်"
+  },
+  "Пересчитать топ": {
+    "en": "Recalculate ranking",
+    "my": "အဆင့်ပြန်တွက်ရန်"
+  },
+  "Сводка": {
+    "en": "Summary",
+    "my": "အကျဉ်းချုပ်"
+  },
+  "Экспорт CSV": {
+    "en": "Export CSV",
+    "my": "CSV ထုတ်ရန်"
+  },
+  "Сбросить период — начинается новый период с текущего момента.": {
+    "en": "Reset period starts a new period now.",
+    "my": "ကာလပြန်စလျှင် ယခုအချိန်မှ ကာလအသစ် စပါမည်။"
+  },
+  "Пересчитать топ — мгновенно обновляет рейтинг участников.": {
+    "en": "Recalculate ranking updates participant rankings.",
+    "my": "အဆင့်ပြန်တွက်ခြင်းက ပါဝင်သူများ၏ အဆင့်ကို ပြင်ဆင်ပါမည်။"
+  },
+  "Сводка — кто лидирует и есть ли победитель дня.": {
+    "en": "Summary shows leaders and the day's winner.",
+    "my": "အကျဉ်းချုပ်တွင် ဦးဆောင်သူနှင့် ယနေ့ကံထူးရှင်ကို ပြပါမည်။"
+  },
+  "Экспорт CSV — полный список участников с шансами.": {
+    "en": "Export CSV downloads the participant list and chances.",
+    "my": "CSV တွင် ပါဝင်သူစာရင်းနှင့် အနိုင်ရနိုင်ခြေများ ပါဝင်ပါသည်။"
+  },
+  "Время отчёта (HH:MM)": {
+    "en": "Report time (HH:MM)",
+    "my": "အစီရင်ခံချိန် (HH:MM)"
+  },
+  "Реферальный %": {
+    "en": "Referral %",
+    "my": "မိတ်ဆက်ဆု %"
+  },
+  "Цена tier 1 (": {
+    "en": "Tier 1 price (",
+    "my": "အဆင့် ၁ စျေးနှုန်း ("
+  },
+  "Цена tier 2 (": {
+    "en": "Tier 2 price (",
+    "my": "အဆင့် ၂ စျေးနှုန်း ("
+  },
+  "Цена tier 3 (>5000)": {
+    "en": "Tier 3 price (>5000)",
+    "my": "အဆင့် ၃ စျေးနှုန်း (>5000)"
+  },
+  "Приз (заголовок)": {
+    "en": "Prize title",
+    "my": "ဆုအမည်"
+  },
+  "Приз (описание)": {
+    "en": "Prize description",
+    "my": "ဆုဖော်ပြချက်"
+  },
+  "Ссылка на приз (URL)": {
+    "en": "Prize URL",
+    "my": "ဆုလင့်ခ် (URL)"
+  },
+  "Баннер включён (true/false)": {
+    "en": "Banner enabled (true/false)",
+    "my": "Banner ဖွင့်ရန် (true/false)"
+  },
+  "Заголовок баннера": {
+    "en": "Banner title",
+    "my": "Banner ခေါင်းစဉ်"
+  },
+  "Текст баннера": {
+    "en": "Banner text",
+    "my": "Banner စာသား"
+  },
+  "Ссылка баннера": {
+    "en": "Banner link",
+    "my": "Banner လင့်ခ်"
+  },
+  "Баннер до (YYYY-MM-DD или ISO)": {
+    "en": "Banner expires (YYYY-MM-DD or ISO)",
+    "my": "Banner သက်တမ်း (YYYY-MM-DD သို့မဟုတ် ISO)"
+  },
+  "Текст под промокодом": {
+    "en": "Text below promo code",
+    "my": "ပရိုမိုကုဒ်အောက် စာသား"
+  },
+  "Сохранить": {
+    "en": "Save",
+    "my": "သိမ်းရန်"
+  },
+  "Создать промокод": {
+    "en": "Create promo code",
+    "my": "ပရိုမိုကုဒ် ဖန်တီးရန်"
+  },
+  "Процент": {
+    "en": "Percent",
+    "my": "ရာခိုင်နှုန်း"
+  },
+  "Лимит использований": {
+    "en": "Usage limit",
+    "my": "အသုံးပြုခွင့်အရေအတွက်"
+  },
+  "Истекает (YYYY-MM-DD)": {
+    "en": "Expires (YYYY-MM-DD)",
+    "my": "သက်တမ်းကုန်ရက် (YYYY-MM-DD)"
+  },
+  "Создать": {
+    "en": "Create",
+    "my": "ဖန်တီးရန်"
+  },
+  "Создать бонус-ссылку": {
+    "en": "Create bonus link",
+    "my": "ဘောနပ်စ်လင့်ခ် ဖန်တီးရန်"
+  },
+  "Создать ссылку": {
+    "en": "Create link",
+    "my": "လင့်ခ်ဖန်တီးရန်"
+  },
+  "Нет данных": {
+    "en": "No data",
+    "my": "အချက်အလက်မရှိပါ"
+  },
+  "Не удалось": {
+    "en": "Failed",
+    "my": "မအောင်မြင်ပါ"
+  },
+  "Ошибка": {
+    "en": "Error",
+    "my": "အမှား"
+  },
+  "Сохранено": {
+    "en": "Saved",
+    "my": "သိမ်းပြီးပါပြီ"
+  },
+  "Ошибка сохранения": {
+    "en": "Could not save",
+    "my": "သိမ်း၍မရပါ"
+  },
+  "Период сброшен": {
+    "en": "Period reset",
+    "my": "ကာလအသစ် စပြီးပါပြီ"
+  },
+  "Сброс не удался": {
+    "en": "Reset failed",
+    "my": "ပြန်စ၍မရပါ"
+  },
+  "Сводка не получена": {
+    "en": "Could not load summary",
+    "my": "အကျဉ်းချုပ် ရယူ၍မရပါ"
+  },
+  "Code sent": {
+    "en": "Code sent",
+    "my": "ကုဒ်ပို့ပြီးပါပြီ"
+  },
+  "Failed to send": {
+    "en": "Failed to send",
+    "my": "ကုဒ်ပို့၍မရပါ"
+  },
+  "Invalid code": {
+    "en": "Invalid code",
+    "my": "ကုဒ်မမှန်ပါ"
+  },
+  "Выборы": {
+    "en": "Selections",
+    "my": "ရွေးချယ်မှုများ"
+  },
+  "Создано": {
+    "en": "Created",
+    "my": "ဖန်တီးပြီး"
+  },
+  "Оплачено": {
+    "en": "Paid",
+    "my": "ငွေပေးပြီး"
+  },
+  "Неудачи": {
+    "en": "Failed",
+    "my": "မအောင်မြင်"
+  },
+  "Средний чек": {
+    "en": "Average order",
+    "my": "ပျမ်းမျှအော်ဒါ"
+  },
+  "уник.": {
+    "en": "unique",
+    "my": "မတူညီသူ"
+  },
+  "активен": {
+    "en": "Active",
+    "my": "အသုံးပြုနိုင်"
+  },
+  "истёк": {
+    "en": "Expired",
+    "my": "သက်တမ်းကုန်"
+  },
+  "исчерпан": {
+    "en": "Used",
+    "my": "သုံးပြီး"
+  },
+  "выключен": {
+    "en": "Disabled",
+    "my": "ပိတ်ထားသည်"
+  },
+  "Пересчёт не удался": {
+    "en": "Recalculation failed",
+    "my": "ပြန်တွက်၍မရပါ"
+  },
+  "Пересчёт OK": {
+    "en": "Recalculated",
+    "my": "ပြန်တွက်ပြီး"
+  },
+  "победитель": {
+    "en": "Winner",
+    "my": "ကံထူးရှင်"
+  },
+  "участников": {
+    "en": "Participants",
+    "my": "ပါဝင်သူ"
+  },
+  "звёзд": {
+    "en": "Stars",
+    "my": "Stars"
+  },
+  "Ссылка": {
+    "en": "Link",
+    "my": "လင့်ခ်"
+  },
+  "Курс для себестоимости": {
+    "en": "Cost exchange rate",
+    "my": "ကုန်ကျစရိတ် ငွေလဲနှုန်း"
+  },
+  "Акция недели": {
+    "en": "Weekly promotion",
+    "my": "ယခုအပတ် ပရိုမိုးရှင်း"
+  },
+  "NFT-подарок или бонусные звёзды": {
+    "en": "NFT gift or bonus Stars",
+    "my": "NFT လက်ဆောင် သို့မဟုတ် ဘောနပ်စ် Stars"
+  },
+  "Победитель получит приз после розыгрыша.": {
+    "en": "The winner receives the prize after the draw.",
+    "my": "မဲဖောက်ပြီးနောက် ကံထူးရှင်က ဆုရရှိပါမည်။"
+  },
+  "Скидка 5% на звёзды": {
+    "en": "5% off Stars",
+    "my": "Stars ကို ၅% လျှော့စျေး"
+  },
+  "Скидки и промокоды в нашем канале": {
+    "en": "Discounts and promo codes in our channel",
+    "my": "လျှော့စျေးနှင့် ပရိုမိုကုဒ်များကို ချန်နယ်တွင် ကြည့်ပါ။"
+  },
+  "683310989 или @username": {
+    "en": "683310989 or @username",
+    "my": "683310989 သို့မဟုတ် @username"
+  },
+  "Цена tier 1 (<=1000)": {
+    "en": "Tier 1 price (≤1000)",
+    "my": "အဆင့် ၁ စျေးနှုန်း (≤1000)"
+  },
+  "Цена tier 2 (<=5000)": {
+    "en": "Tier 2 price (≤5000)",
+    "my": "အဆင့် ၂ စျေးနှုန်း (≤5000)"
+  }
+};
+function adminText(text) {
+  return adminTranslations[text]?.[adminLanguage] || text;
+}
+document.documentElement.lang = adminLanguage;
+const adminWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+while (adminWalker.nextNode()) {
+  const node = adminWalker.currentNode;
+  if (['SCRIPT', 'STYLE'].includes(node.parentElement?.tagName)) continue;
+  const text = node.nodeValue.trim();
+  const translated = adminText(text);
+  if (text && translated !== text) node.nodeValue = node.nodeValue.replace(text, translated);
+}
+document.querySelectorAll('[placeholder]').forEach(element => {
+  element.placeholder = adminText(element.placeholder);
+});

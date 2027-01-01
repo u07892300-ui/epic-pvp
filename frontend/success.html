@@ -241,15 +241,15 @@
   <section id="success-page" class="page" style="display:block; margin-top: 10px; margin-left: 10px; margin-right: 10px;">
     <div class="card" style="text-align:center;padding:22px">
 
-      <div style="font-weight:800;font-size:20px;margin-bottom:8px">
+      <div data-i18n="payment_successful" style="font-weight:800;font-size:20px;margin-bottom:8px">
         Оплата прошла успешно! 🎉
       </div>
 
-      <div id="success-desc" style="font-size:15px;color:var(--muted);margin-bottom:22px">
+      <div id="success-desc" data-i18n="thank_you" style="font-size:15px;color:var(--muted);margin-bottom:22px">
         Спасибо за покупку.
       </div>
 
-      <button class="btn" onclick="window.location='index.html'" style="margin-top: 50px">
+      <button data-i18n="back_to_shop" class="btn" onclick="window.location='index.html'" style="margin-top: 50px">
         Вернуться в магазин
       </button>
     </div>
@@ -262,12 +262,14 @@
   </section>
   <canvas id="confetti-canvas" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></canvas>
 
+  <script src="/js/locales.js"></script>
+  <script src="/js/result-locale.js"></script>
   <script>
     // Читаем название пакета из query-параметра
     const params = new URLSearchParams(window.location.search);
     const title = params.get('title');
     if(title){
-      document.getElementById('success-desc').textContent = `Вы приобрели: ${title}`;
+      document.getElementById('success-desc').textContent = resultText("purchased", {title});
     }
 
     // Конфетти, если есть функция launchConfetti

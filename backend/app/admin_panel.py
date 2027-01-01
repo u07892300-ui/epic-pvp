@@ -29,10 +29,11 @@ def render_admin_panel(authed: bool) -> str:
     <div id="status" class="muted"></div>
   </div>
   </div>
+  <script src="/js/admin-locales.js"></script>
   <script>
     async function requestCode(){
       const res = await fetch('/admin/otp/request', {method:'POST', credentials:'include'});
-      document.getElementById('status').textContent = res.ok ? 'Code sent' : 'Failed to send';
+      document.getElementById('status').textContent = res.ok ? adminText('Code sent') : adminText('Failed to send');
     }
     async function verifyCode(){
       const code = document.getElementById('code').value.trim();
@@ -44,11 +45,11 @@ def render_admin_panel(authed: bool) -> str:
         credentials:'include'
       });
       if(res.ok){ location.reload(); return; }
-      document.getElementById('status').textContent = 'Invalid code';
+      document.getElementById('status').textContent = adminText('Invalid code');
     }
     async function requestCode(){
       const res = await fetch('/admin/otp/request', {method:'POST', credentials:'include'});
-      document.getElementById('status').textContent = res.ok ? 'Code sent' : 'Failed to send';
+      document.getElementById('status').textContent = res.ok ? adminText('Code sent') : adminText('Failed to send');
     }
     async function verifyCode(){
       const code = document.getElementById('code').value.trim();
@@ -60,7 +61,7 @@ def render_admin_panel(authed: bool) -> str:
         credentials:'include'
       });
       if(res.ok){ location.reload(); return; }
-      document.getElementById('status').textContent = 'Invalid code';
+      document.getElementById('status').textContent = adminText('Invalid code');
     }
   </script>
 </body>
@@ -459,6 +460,7 @@ def render_admin_panel(authed: bool) -> str:
     </div>
     </main>
   </div>
+  <script src="/js/admin-locales.js"></script>
   <script>
     function setPage(page){
       const links = document.querySelectorAll('.nav a');
@@ -501,7 +503,7 @@ def render_admin_panel(authed: bool) -> str:
       const el = document.getElementById(containerId);
       if (!el) return;
       if (!points || points.length === 0) {
-        el.innerHTML = '<div class="muted">Нет данных</div>';
+        el.innerHTML = `<div class="muted">${adminText('Нет данных')}</div>`;
         return;
       }
       const w = 600, h = 180, pad = 20;
@@ -528,35 +530,35 @@ def render_admin_panel(authed: bool) -> str:
     async function loadToday(){
       const res = await fetch('/admin/audit/today', {credentials:'include'});
       const data = await res.json();
-      document.getElementById('today').textContent = (data.items || []).join('\\n') || 'Нет данных';
+      document.getElementById('today').textContent = (data.items || []).join('\\n') || adminText('Нет данных');
     }
     async function loadRecent(){
       const res = await fetch('/admin/audit/recent', {credentials:'include'});
       const data = await res.json();
-      document.getElementById('recent').textContent = (data.items || []).join('\\n') || 'Нет данных';
+      document.getElementById('recent').textContent = (data.items || []).join('\\n') || adminText('Нет данных');
     }
     async function loadAnalytics(){
       const res = await fetch('/admin/analytics', {credentials:'include'});
       const data = await res.json();
       if(!res.ok){
         const metrics = document.getElementById('analytics-metrics');
-        if (metrics) metrics.innerHTML = '<div class="metric"><div class="label">Ошибка</div><div class="value">Не удалось</div></div>';
+        if (metrics) metrics.innerHTML = `<div class="metric"><div class="label">${adminText('Ошибка')}</div><div class="value">${adminText('Не удалось')}</div></div>`;
         return;
       }
       const metrics = document.getElementById('analytics-metrics');
       if (metrics) {
         metrics.innerHTML = '';
         const items = [
-          {label:'Открытия', value:`${data.opens} (${data.opens_unique} уник.)`},
-          {label:'Выборы', value:`${data.selects} (${data.selects_unique} уник.)`},
-          {label:'Создано', value:data.created_orders},
-          {label:'Оплачено', value:data.paid_orders},
-          {label:'Неудачи', value:data.failed_orders},
-          {label:'Выручка', value:`${data.paid_total_rub} ₽`},
-          {label:'Себестоимость', value:`${data.cost_total_rub ?? 0} ₽`},
-          {label:'Прибыль', value:`${data.profit_total_rub ?? 0} ₽`},
-          {label:'Средний чек', value:`${data.avg_check_rub} ₽`},
-          {label:'Звёзды', value:`${data.stars_total} +${data.bonus_total}`},
+          {label:adminText('Открытия'), value:`${data.opens} (${data.opens_unique} ${adminText('уник.')})`},
+          {label:adminText('Выборы'), value:`${data.selects} (${data.selects_unique} ${adminText('уник.')})`},
+          {label:adminText('Создано'), value:data.created_orders},
+          {label:adminText('Оплачено'), value:data.paid_orders},
+          {label:adminText('Неудачи'), value:data.failed_orders},
+          {label:adminText('Выручка'), value:`${data.paid_total_rub} ₽`},
+          {label:adminText('Себестоимость'), value:`${data.cost_total_rub ?? 0} ₽`},
+          {label:adminText('Прибыль'), value:`${data.profit_total_rub ?? 0} ₽`},
+          {label:adminText('Средний чек'), value:`${data.avg_check_rub} ₽`},
+          {label:adminText('Звёзды'), value:`${data.stars_total} +${data.bonus_total}`},
         ];
         items.forEach(it => {
           const el = document.createElement('div');
@@ -617,7 +619,7 @@ def render_admin_panel(authed: bool) -> str:
       const rateNote = document.getElementById('pl-rate-note');
       if (rateNote) {
         rateNote.textContent = data.usdtrub_rate
-          ? `Курс для себестоимости: ${data.cost_rate_label || 'USD/RUB'} ${data.usdtrub_rate} ₽`
+          ? `${adminText('Курс для себестоимости')}: ${data.cost_rate_label || 'USD/RUB'} ${data.usdtrub_rate} ₽`
           : '';
       }
 
@@ -633,7 +635,7 @@ def render_admin_panel(authed: bool) -> str:
           providersTbody.appendChild(tr);
         });
         if (!Object.keys(providers).length) {
-          providersTbody.innerHTML = '<tr><td colspan="4" class="muted">Нет данных</td></tr>';
+          providersTbody.innerHTML = `<tr><td colspan="4" class="muted">${adminText('Нет данных')}</td></tr>`;
         }
       }
 
@@ -648,7 +650,7 @@ def render_admin_panel(authed: bool) -> str:
           topTbody.appendChild(tr);
         });
         if (!top.length) {
-          topTbody.innerHTML = '<tr><td colspan="2" class="muted">Нет данных</td></tr>';
+          topTbody.innerHTML = `<tr><td colspan="2" class="muted">${adminText('Нет данных')}</td></tr>`;
         }
       }
     }
@@ -677,7 +679,7 @@ def render_admin_panel(authed: bool) -> str:
       const data = await res.json();
       const body = document.querySelector('#users-table tbody');
       if (!body) return;
-      if(!res.ok){ body.innerHTML = '<tr><td colspan="6" class="muted">Не удалось</td></tr>'; return; }
+      if(!res.ok){ body.innerHTML = `<tr><td colspan="6" class="muted">${adminText('Не удалось')}</td></tr>`; return; }
       const items = data.items || [];
       body.innerHTML = '';
       items.forEach(item => {
@@ -686,7 +688,7 @@ def render_admin_panel(authed: bool) -> str:
         tr.innerHTML = `<td>${name}</td><td>${item.revenue}</td><td>${item.cost}</td><td>${item.profit}</td><td>${item.orders}</td><td>${item.stars}</td>`;
         body.appendChild(tr);
       });
-      if (!items.length) body.innerHTML = '<tr><td colspan="6" class="muted">Нет данных</td></tr>';
+      if (!items.length) body.innerHTML = `<tr><td colspan="6" class="muted">${adminText('Нет данных')}</td></tr>`;
     }
     async function loadPromos(filter){
       const qs = filter ? `?filter=${encodeURIComponent(filter)}` : '';
@@ -694,16 +696,16 @@ def render_admin_panel(authed: bool) -> str:
       const data = await res.json();
       const body = document.querySelector('#promo-table tbody');
       if (!body) return;
-      if(!res.ok){ body.innerHTML = '<tr><td colspan="5" class="muted">Не удалось</td></tr>'; return; }
+      if(!res.ok){ body.innerHTML = `<tr><td colspan="5" class="muted">${adminText('Не удалось')}</td></tr>`; return; }
       const items = data.items || [];
       body.innerHTML = '';
       items.forEach(p => {
         const tr = document.createElement('tr');
         const status = p.status || (p.active ? 'active' : 'disabled');
-        const statusLabel = status === 'active' ? 'активен'
-          : status === 'expired' ? 'истёк'
-          : status === 'used' ? 'исчерпан'
-          : 'выключен';
+        const statusLabel = status === 'active' ? adminText('активен')
+          : status === 'expired' ? adminText('истёк')
+          : status === 'used' ? adminText('исчерпан')
+          : adminText('выключен');
         tr.innerHTML = `
           <td>${p.code}</td>
           <td>${p.percent}%</td>
@@ -713,14 +715,14 @@ def render_admin_panel(authed: bool) -> str:
         `;
         body.appendChild(tr);
       });
-      if (!items.length) body.innerHTML = '<tr><td colspan="5" class="muted">Нет данных</td></tr>';
+      if (!items.length) body.innerHTML = `<tr><td colspan="5" class="muted">${adminText('Нет данных')}</td></tr>`;
     }
     async function loadBonuses(){
       const res = await fetch('/admin/bonuses', {credentials:'include'});
       const data = await res.json();
       const body = document.querySelector('#bonus-table tbody');
       if (!body) return;
-      if(!res.ok){ body.innerHTML = '<tr><td colspan="6" class="muted">Не удалось</td></tr>'; return; }
+      if(!res.ok){ body.innerHTML = `<tr><td colspan="6" class="muted">${adminText('Не удалось')}</td></tr>`; return; }
       const items = data.items || [];
       body.innerHTML = '';
       items.forEach(b => {
@@ -735,23 +737,23 @@ def render_admin_panel(authed: bool) -> str:
         `;
         body.appendChild(tr);
       });
-      if (!items.length) body.innerHTML = '<tr><td colspan="6" class="muted">Нет данных</td></tr>';
+      if (!items.length) body.innerHTML = `<tr><td colspan="6" class="muted">${adminText('Нет данных')}</td></tr>`;
     }
     async function resetRaffle(){
       const res = await fetch('/admin/raffle/reset', {method:'POST', credentials:'include'});
-      document.getElementById('raffle-status').textContent = res.ok ? 'Период сброшен' : 'Сброс не удался';
+      document.getElementById('raffle-status').textContent = res.ok ? adminText('Период сброшен') : adminText('Сброс не удался');
     }
     async function recalcRaffle(){
       const res = await fetch('/admin/raffle/recalc', {method:'POST', credentials:'include'});
       const data = await res.json().catch(() => ({}));
-      document.getElementById('raffle-status').textContent = res.ok ? `Пересчёт OK (${data.recalc_at || ''})` : 'Пересчёт не удался';
+      document.getElementById('raffle-status').textContent = res.ok ? `${adminText('Пересчёт OK')} (${data.recalc_at || ''})` : adminText('Пересчёт не удался');
     }
     async function loadRaffleSummary(){
       const res = await fetch('/admin/raffle/summary', {credentials:'include'});
       const data = await res.json();
-      if(!res.ok){ document.getElementById('raffle-status').textContent = 'Сводка не получена'; return; }
-      const win = data.winner ? `победитель ${data.winner.user_id} (${data.winner.total_stars} ⭐)` : 'победитель —';
-      document.getElementById('raffle-status').textContent = `${data.period_start} → ${data.period_end} | участников ${data.total_participants} | звёзд ${data.total_stars} | ${win}`;
+      if(!res.ok){ document.getElementById('raffle-status').textContent = adminText('Сводка не получена'); return; }
+      const win = data.winner ? `${adminText('победитель')} ${data.winner.user_id} (${data.winner.total_stars} ⭐)` : adminText('победитель') + ' —';
+      document.getElementById('raffle-status').textContent = `${data.period_start} → ${data.period_end} | ${adminText('участников')} ${data.total_participants} | ${adminText('звёзд')} ${data.total_stars} | ${win}`;
     }
     async function loadSettings(){
       const res = await fetch('/admin/settings', {credentials:'include'});
@@ -795,7 +797,7 @@ def render_admin_panel(authed: bool) -> str:
         body: JSON.stringify(payload),
         credentials:'include'
       });
-      document.getElementById('settings-status').textContent = res.ok ? 'Сохранено' : 'Ошибка сохранения';
+      document.getElementById('settings-status').textContent = res.ok ? adminText('Сохранено') : adminText('Ошибка сохранения');
     }
     async function createPromo(){
       const payload = {
@@ -812,7 +814,7 @@ def render_admin_panel(authed: bool) -> str:
         credentials:'include'
       });
       const data = await res.json().catch(() => ({}));
-      document.getElementById('promo-status').textContent = res.ok ? `OK: ${data.code || payload.code}` : 'Не удалось';
+      document.getElementById('promo-status').textContent = res.ok ? `OK: ${data.code || payload.code}` : adminText('Не удалось');
     }
     async function createBonus(){
       const payload = {
@@ -829,8 +831,8 @@ def render_admin_panel(authed: bool) -> str:
       });
       const data = await res.json().catch(() => ({}));
       document.getElementById('bonus-status').textContent = res.ok
-        ? `Ссылка: ${data.link || ''}`
-        : 'Не удалось';
+        ? `${adminText('Ссылка')}: ${data.link || ''}`
+        : adminText('Не удалось');
     }
     async function bulkBonus(){
       const payload = {
@@ -847,8 +849,8 @@ def render_admin_panel(authed: bool) -> str:
       });
       const data = await res.json().catch(() => ({}));
       document.getElementById('bonus-bulk-status').textContent = res.ok
-        ? `Создано: ${data.created || 0}`
-        : 'Не удалось';
+        ? `${adminText('Создано')}: ${data.created || 0}`
+        : adminText('Не удалось');
     }
   </script>
 </body>
