@@ -7,7 +7,7 @@ from pydantic import UUID4, BaseModel, ConfigDict, Field, StringConstraints
 
 from .. import admin_auth, config
 from ..database import SessionLocal
-from ..mmk_ledger import MAX_MMK, MMK_PER_TON, InsufficientBalance, LedgerConflict, MmkLedger
+from ..mmk_ledger import MAX_MMK, MIN_PURCHASE_MMK, MMK_PER_TON, InsufficientBalance, LedgerConflict, MmkLedger
 from ..mmk_payout import FundingWalletUnavailable, funding_address
 from ..store_controls import read_store_controls
 from ..telegram_initdata import verified_mini_app_user_id
@@ -21,7 +21,7 @@ TelegramId = Annotated[str, Path(pattern=r"^[1-9][0-9]{0,19}$")]
 class Purchase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     request_id: UUID4
-    amount_mmk: MmkAmount
+    amount_mmk: Annotated[int, Field(strict=True, ge=MIN_PURCHASE_MMK, le=MAX_MMK)]
     wallet_address: str = Field(max_length=67)
 
 
@@ -47,7 +47,7 @@ def _enabled(session):
 
 def _entry(row, *, owner=False):
     keys = ("kind", "delta_mmk", "balance_after_mmk", "created_at", "status", "amount_nano",
-            "destination", "waiting_funds", "tx_hash", "transfer_ref")
+            "destination", "waiting_funds", "tx_hash", "transfer_ref", "refund_reason")
     if owner:
         keys += ("reason", "actor", "sender")
     return {"id": row["_id"], **{key: row[key] for key in keys if key in row}}
@@ -56,7 +56,8 @@ def _entry(row, *, owner=False):
 def _view(ledger, user_id, *, owner=False):
     account, entries = ledger.overview(user_id)
     return {"balance_mmk": account.get("balance", 0), "pending_purchase": account.get("pending_purchase"),
-            "rate_mmk_per_ton": MMK_PER_TON, "entries": [_entry(row, owner=owner) for row in entries]}
+            "rate_mmk_per_ton": MMK_PER_TON, "min_purchase_mmk": MIN_PURCHASE_MMK,
+            "entries": [_entry(row, owner=owner) for row in entries]}
 
 
 def _no_store(body):

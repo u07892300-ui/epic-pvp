@@ -34,6 +34,10 @@
     return Number.isSafeInteger(value) && value >= 1 && value <= 1000000000 ? value : null;
   }
 
+  function minimumSpend() {
+    return data?.min_purchase_mmk ?? 430;
+  }
+
   function renderProgress() {
     const entry = data?.entries?.find(item => item.kind === "purchase");
     const card = byId("mmk-progress");
@@ -42,7 +46,9 @@
 
     const known = ["queued", "submitted", "sent", "review", "refunded"].includes(entry.status);
     const statusKey = !known ? "unknown" : entry.status === "queued" && entry.waiting_funds ? "funds" : entry.status;
-    byId("mmk-progress-summary").textContent = t(`mmk_progress_${statusKey}`);
+    byId("mmk-progress-summary").textContent = t(
+      statusKey === "refunded" && entry.refund_reason === "queue_timeout"
+        ? "mmk_progress_timeout" : `mmk_progress_${statusKey}`);
     const states = !known ? ["unknown", "unknown", "unknown"]
       : entry.status === "refunded" ? ["done", "stopped", "stopped"]
       : entry.status === "sent" ? ["done", "done", "done"]
@@ -80,9 +86,13 @@
     byId("mmk-balance").textContent = Number.isSafeInteger(data?.balance_mmk)
       ? `${data.balance_mmk.toLocaleString()} MMK` : "—";
     byId("mmk-rate").textContent = data ? `1 TON = ${data.rate_mmk_per_ton.toLocaleString()} MMK` : "";
-    byId("mmk-quote").textContent = data && value
-      ? ton(BigInt(value) * 1000000000n / BigInt(data.rate_mmk_per_ton)) : "";
-    button.disabled = busy || stale || !data?.purchase_available || Boolean(data.pending_purchase);
+    const minimum = minimumSpend();
+    amount.min = String(minimum);
+    byId("mmk-quote").textContent = data && value !== null
+      ? t("mmk_receive_quote", {amount: ton(BigInt(value) * 1000000000n / BigInt(data.rate_mmk_per_ton))}) : "";
+    byId("mmk-minimum").textContent = t("mmk_minimum", {amount: minimum.toLocaleString()});
+    button.disabled = busy || stale || !data?.purchase_available || Boolean(data.pending_purchase)
+      || value === null || value < minimum;
     confirm.disabled = busy || stale;
     if (!busy && draft && (draft.wallet_address !== destination || draft.amount_mmk !== value
                           || !data?.purchase_available || data.pending_purchase)) draft = null;
@@ -150,7 +160,7 @@
     event.preventDefault();
     const value = spend();
     const destination = wallet();
-    if (busy || stale || !data?.purchase_available || data.pending_purchase || !value) return;
+    if (busy || stale || !data?.purchase_available || data.pending_purchase || value === null || value < minimumSpend()) return;
     if (!destination || value > data.balance_mmk) {
       notice = !destination ? "mmk_connect_mainnet" : "mmk_insufficient";
       render();

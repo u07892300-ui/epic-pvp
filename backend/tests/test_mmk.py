@@ -1,6 +1,7 @@
 import asyncio
 import os
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -77,6 +78,8 @@ def test_mmk_requires_signed_buyer_and_verified_owner(ledger, monkeypatch):
     assert client.get("/api/mmk", headers=headers).json()["balance_mmk"] == 4300
     assert client.get("/api/mmk", headers={"X-Telegram-Init-Data": signed_init_data(int(OTHER))}).json()["balance_mmk"] == 0
     purchase = {"amount_mmk": 4300, "wallet_address": RECIPIENT, "request_id": str(uuid4())}
+    assert client.post("/api/mmk/purchases", headers=headers,
+                       json={**purchase, "amount_mmk": 429}).status_code == 422
     assert client.post("/api/mmk/purchases", headers=headers, json={**purchase, "user_id": OTHER}).status_code == 422
     assert client.post("/api/mmk/purchases", headers=headers, json={**purchase, "wallet_address": SENDER}).status_code == 422
     response = client.post("/api/mmk/purchases", headers=headers, json=purchase)
@@ -89,6 +92,9 @@ def test_mmk_requires_signed_buyer_and_verified_owner(ledger, monkeypatch):
     assert owner.post(cancel_path).json()["balance_mmk"] == 4300
     debit = {**adjustment, "operation": "debit", "amount_mmk": 2150, "request_id": str(uuid4())}
     assert owner.post(f"/admin/mmk/{BUYER}/adjust", json=debit).json()["balance_mmk"] == 2150
+    minimum = client.post("/api/mmk/purchases", headers=headers,
+                          json={**purchase, "amount_mmk": 430, "request_id": str(uuid4())})
+    assert minimum.status_code == 200 and minimum.json()["amount_nano"] == "100000000"
 
 
 def test_only_verified_owner_sees_why_ton_checkout_is_disabled(ledger, monkeypatch):
@@ -110,6 +116,31 @@ def test_only_verified_owner_sees_why_ton_checkout_is_disabled(ledger, monkeypat
 
     monkeypatch.setattr(mmk, "_enabled", lambda session: False)
     assert client.get("/api/mmk", headers=owner).json()["purchase_unavailable_reason"] == "store_disabled"
+
+
+def test_queue_timeout_refunds_once_even_with_a_submitted_purchase(ledger):
+    for user in (BUYER, OTHER):
+        ledger.adjust(user, 430, "Recorded payment", OWNER, str(uuid4()))
+    queued = ledger.purchase(BUYER, 430, RECIPIENT, SENDER, str(uuid4()))
+    submitted = ledger.purchase(OTHER, 430, RECIPIENT, SENDER, str(uuid4()))
+    ledger.expire_queued()
+    assert ledger.overview(BUYER)[0]["balance"] == 0
+    ledger.db.mmk_entries.update_one({"_id": queued["_id"]}, {"$set": {
+        "created_at": queued["created_at"] - timedelta(minutes=1), "waiting_funds": True,
+    }})
+    assert ledger.start_transfer(queued["_id"]) is None
+    assert ledger.start_transfer(submitted["_id"])
+    ledger.db.mmk_entries.update_one({"_id": submitted["_id"]}, {"$set": {
+        "created_at": submitted["created_at"] - timedelta(minutes=1),
+    }})
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        list(workers.map(lambda _: ledger.expire_queued(), range(2)))
+    balance, entries = ledger.overview(BUYER)
+    assert balance["balance"] == 430 and not balance.get("pending_purchase")
+    refunds = [row for row in entries if row["kind"] == "refund"]
+    assert len(refunds) == 1 and refunds[0]["delta_mmk"] == 430
+    assert next(row for row in entries if row["_id"] == queued["_id"])["refund_reason"] == "queue_timeout"
+    assert ledger.overview(OTHER)[0]["pending_purchase"] == submitted["_id"]
 
 
 def test_payouts_are_reconciled_without_rebroadcasting_after_timeout(ledger, monkeypatch):

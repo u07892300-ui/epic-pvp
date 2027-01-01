@@ -1,4 +1,5 @@
 """Whole-kyat balances with a transactional ledger and durable TON purchases."""
+from datetime import timedelta
 from uuid import uuid4
 
 from pymongo import ReturnDocument
@@ -9,6 +10,8 @@ from pymongo.write_concern import WriteConcern
 from .utils import now_msk
 
 MMK_PER_TON = 4300
+MIN_PURCHASE_MMK = (MMK_PER_TON + 9) // 10
+QUEUE_TIMEOUT = timedelta(minutes=1)
 NANOTON = 10**9
 MAX_MMK = 1_000_000_000
 
@@ -94,15 +97,19 @@ class MmkLedger:
                            "kind": "adjustment", "delta_mmk": delta, "reason": reason, "actor": actor})
 
     def purchase(self, user_id, amount, destination, sender, request_id):
+        if amount < MIN_PURCHASE_MMK:
+            raise LedgerConflict("TON purchases must be at least 0.1 TON")
         return self._post({"_id": f"ton:{user_id}:{request_id}", "user_id": user_id, "kind": "purchase",
                            "delta_mmk": -amount, "destination": destination, "sender": sender,
                            "amount_nano": str(purchase_nano(amount)), "status": "queued"}, purchase=True)
 
     def start_transfer(self, purchase_id):
+        now = now_msk()
         try:
             return self.db.mmk_entries.find_one_and_update(
-                {"_id": purchase_id, "kind": "purchase", "status": "queued"},
-                {"$set": {"status": "submitted", "submitted_at": now_msk()}, "$unset": {"waiting_funds": ""}},
+                {"_id": purchase_id, "kind": "purchase", "status": "queued",
+                 "created_at": {"$gt": now - QUEUE_TIMEOUT}},
+                {"$set": {"status": "submitted", "submitted_at": now}, "$unset": {"waiting_funds": ""}},
                 return_document=ReturnDocument.AFTER,
             )
         except DuplicateKeyError:
@@ -123,14 +130,29 @@ class MmkLedger:
 
         return self._transaction(finish)
 
-    def cancel_queued(self, purchase_id, actor):
+    def expire_queued(self):
+        cutoff = now_msk() - QUEUE_TIMEOUT
+        expired = self.db.mmk_entries.find(
+            {"kind": "purchase", "status": "queued", "created_at": {"$lte": cutoff}}, {"_id": 1},
+        ).sort("created_at", 1).limit(100)
+        for row in expired:
+            self.cancel_queued(row["_id"], "system:queue_timeout", expired_before=cutoff)
+
+    def cancel_queued(self, purchase_id, actor, *, expired_before=None):
+        query = {"_id": purchase_id, "kind": "purchase", "status": "queued"}
+        fields = {"status": "refunded", "finished_at": now_msk()}
+        if expired_before is not None:
+            query["created_at"] = {"$lte": expired_before}
+            fields["refund_reason"] = "queue_timeout"
+
         def cancel(session):
             row = self.db.mmk_entries.find_one_and_update(
-                {"_id": purchase_id, "kind": "purchase", "status": "queued"},
-                {"$set": {"status": "refunded", "finished_at": now_msk()}, "$unset": {"waiting_funds": ""}},
+                query, {"$set": fields, "$unset": {"waiting_funds": ""}},
                 return_document=ReturnDocument.AFTER, session=session,
             )
             if not row:
+                if expired_before is not None:
+                    return None  # Another worker or the owner handled this order first.
                 prior = self.db.mmk_entries.find_one({"_id": purchase_id, "kind": "purchase"}, session=session)
                 if prior and prior["status"] == "refunded":
                     return prior

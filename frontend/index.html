@@ -661,8 +661,9 @@
       <p id="mmk-rate" class="label"></p>
       <form id="mmk-buy" class="mmk-form">
         <label for="mmk-spend" data-i18n="mmk_spend">Amount to spend in MMK</label>
-        <input id="mmk-spend" type="number" class="qty" min="1" step="1" max="1000000000" inputmode="numeric" required />
+        <input id="mmk-spend" type="number" class="qty" min="430" step="1" max="1000000000" inputmode="numeric" aria-describedby="mmk-minimum mmk-quote" required />
         <output id="mmk-quote" class="label" for="mmk-spend"></output>
+        <span id="mmk-minimum" class="label"></span>
         <button id="mmk-buy-button" class="btn" type="submit" data-i18n="mmk_buy_ton" disabled>Buy TON</button>
         <div id="mmk-confirmation" hidden>
           <p data-i18n="mmk_confirm_destination">Confirm the amount and receiving wallet.</p>
@@ -1032,10 +1033,10 @@
   </nav>
 </div>
 <script src="/js/tonconnect-ui.min.js"></script>
-<script src="/js/locales.js?v=mmk-w5"></script>
+<script src="/js/locales.js?v=mmk-refund"></script>
 <script defer src="/js/owner-panel.js"></script>
 <script defer src="/js/profile-wallet.js"></script>
-<script defer src="/js/mmk-profile.js?v=mmk-w5"></script>
+<script defer src="/js/mmk-profile.js?v=mmk-refund"></script>
 <script defer src="/js/ton-order.js"></script>
 <script src="/mini-app-config.js"></script>
 <script>

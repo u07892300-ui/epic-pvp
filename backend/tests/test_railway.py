@@ -58,7 +58,7 @@ def test_railway_serves_mini_app_and_api_on_same_origin(monkeypatch):
         assert "/mini-app-config.js" in index.text
         assert index.headers["cache-control"] == "no-cache"
         for script in ("locales", "mmk-profile"):
-            url = f"/js/{script}.js?v=mmk-w5"
+            url = f"/js/{script}.js?v=mmk-refund"
             assert url in index.text
             assert client.get(url).headers["cache-control"] == "no-cache"
         assert client.get("/icon.png").status_code == 200

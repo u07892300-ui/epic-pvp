@@ -31,7 +31,8 @@ function fixture() {
     getAuthHeaders: () => ({"X-Telegram-Init-Data": "fixture"}),
     crypto: {randomUUID: () => "fixture-id"},
     setInterval() {},
-    t: key => localeContext.window.moreStarsLocales[language][key] || key,
+    t: (key, values = {}) => (localeContext.window.moreStarsLocales[language][key] || key)
+      .replace(/\{(\w+)\}/g, (_, name) => String(values[name] ?? "")),
     fetch: (...args) => response(...args),
   };
   vm.runInNewContext(script, context);
@@ -66,6 +67,8 @@ test("TON progress reflects server states and makes stale data visible", async (
   await load(f.entry("refunded"));
   assert.match(f.get("mmk-progress-summary").textContent, /returned/);
   assert.deepEqual(steps(), ["done", "stopped", "stopped"]);
+  await load(f.entry("refunded", {refund_reason: "queue_timeout"}));
+  assert.match(f.get("mmk-progress-summary").textContent, /within one minute/);
   await load(f.entry("sent"));
   assert.match(f.get("mmk-progress-summary").textContent, /confirmed/);
   assert.deepEqual(steps(), ["done", "done", "done"]);
@@ -81,6 +84,23 @@ test("TON progress reflects server states and makes stale data visible", async (
     localeContext.window.moreStarsLocales.my.mmk_progress_stale);
   await load(f.entry("queued"));
   assert.equal(f.get("mmk-progress-warning").hidden, true);
+});
+
+test("MMK input shows the TON quote and enforces the purchase minimum", async () => {
+  const f = fixture();
+  f.setResponse(async () => ({ok: true, json: async () => ({
+    balance_mmk: 4300, rate_mmk_per_ton: 4300, min_purchase_mmk: 430,
+    purchase_available: true, pending_purchase: null, entries: [],
+  })}));
+  await f.window.mmkProfile.load();
+  const amount = f.get("mmk-spend");
+  amount.valueAsNumber = 429;
+  amount.listeners.input();
+  assert.equal(f.get("mmk-buy-button").disabled, true);
+  amount.valueAsNumber = 430;
+  amount.listeners.input();
+  assert.equal(f.get("mmk-quote").textContent, "You receive: 0.1 TON");
+  assert.equal(f.get("mmk-buy-button").disabled, false);
 });
 
 test("accepted purchase remains visible if the next balance refresh fails", async () => {

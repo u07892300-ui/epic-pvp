@@ -51,10 +51,11 @@ from .admin_panel import render_admin_panel
 from . import admin_auth, config
 from .crypto_pay import verify_signature
 from .crypto import convert_rub_to_crypto, convert_to_rub, get_usdtrub_rate, get_moex_usdrub_rate
-from .database import ConcurrentWrite, SessionLocal
+from .database import ConcurrentWrite, SessionLocal, mongo_db
 from .db_init import init_schema
 from .money import round_money, to_nano
 from .mmk_payout import process_mmk_payout
+from .mmk_ledger import MmkLedger
 from .owner_wallet_config import owner_wallet_address_setting
 from .og_meta import parse_og_meta
 from .bonus_service import bonus_summary
@@ -512,6 +513,15 @@ async def _payment_sync_loop() -> None:
         await asyncio.sleep(15)
 
 
+async def _mmk_refund_loop() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(MmkLedger(mongo_db()).expire_queued)
+        except Exception:
+            logger.exception("[SYNC] Failed to refund expired MMK purchases")
+        await asyncio.sleep(5)
+
+
 def _is_temporary_gift_error(error_text: str | None) -> bool:
     if not error_text:
         return False
@@ -572,6 +582,7 @@ async def _startup_tasks():
     asyncio.create_task(_daily_report_loop())
     asyncio.create_task(_availability_loop())
     asyncio.create_task(_payment_sync_loop())
+    app.state.mmk_refund_task = asyncio.create_task(_mmk_refund_loop())
     asyncio.create_task(_gift_retry_loop())
     dp = build_admin_dispatcher(ADMIN_CHAT_IDS or set())
     asyncio.create_task(dp.start_polling(get_bot()))
@@ -580,6 +591,10 @@ async def _startup_tasks():
 @app.on_event("shutdown")
 async def _shutdown_tasks():
     global _platega_client
+    refund_task = getattr(app.state, "mmk_refund_task", None)
+    if refund_task:
+        refund_task.cancel()
+        await asyncio.gather(refund_task, return_exceptions=True)
     if _platega_client is not None:
         await _platega_client.aclose()
         _platega_client = None

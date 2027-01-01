@@ -20,7 +20,13 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 ## MMK လက်ကျန်နှင့် TON ဝယ်ယူခြင်း
 
 - **Owner:** Telegram မှ Owner panel → **MMK balances** ကို ဖွင့်ပါ။ Customer ၏ Telegram numeric ID ကို ရှာပြီး **Add MMK** သို့မဟုတ် **Deduct MMK**၊ ပမာဏနှင့် အကြောင်းရင်း ထည့်ပါ။ အပြောင်းအလဲကို မှတ်တမ်းမှာ ကြည့်နိုင်ပါတယ်။ MMK ကို ဘဏ်မှ အလိုအလျောက် လက်ခံပေးခြင်း မပါပါ။
-- **Customer:** Profile မှာ TON mainnet wallet ချိတ်ပြီး **MMK balance → Buy TON** မှာ သုံးမည့် MMK ပမာဏကို ထည့်ပါ။ **4,300 MMK = 1 TON**၊ 2,150 MMK = 0.5 TON ဖြစ်ပါတယ်။ လွှဲမည့်ပမာဏကို nanoton အထိ အောက်ဘက်သို့ ဖြတ်တွက်ပါတယ်။ လက်ခံမည့်လိပ်စာနဲ့ ပမာဏကို အတည်ပြုမှ MMK လက်ကျန် နှုတ်ပါတယ်။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:78288ad6a2b218a0f4ba8578b3c06c27bc3c0596f4dfa720d692c758634bb7d8 -->
+
+- **Customer:** Profile → **MMK balance → Buy TON** မှာ သုံးမယ့် MMK ကို ရိုက်လိုက်တာနဲ့ ရမယ့် TON ကို အောက်မှာ ပြပါတယ်။ **4,300 MMK = 1 TON** ဖြစ်ပြီး **430 MMK (0.1 TON)** ကနေ စဝယ်နိုင်ပါတယ်။ ပမာဏနဲ့ လက်ခံမယ့် mainnet wallet ကို အတည်ပြုမှ MMK နှုတ်ပါတယ်။
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:788099e611e71ae5127d9c394c905a14fb45618e469781ee944965f756410fb4 -->
@@ -34,7 +40,13 @@ Railway မှာ ပုံမှန်စတင်ရန် `BOT_TOKEN`, `MONGO
 <!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
-- **လွှဲမှုကို စစ်ရန်:** TON ကို owner wallet မှ ပို့ပြီး chain မှာ အတည်ပြုမှ **Sent** ပြပါတယ်။ **Queued** ဖြစ်နေစဉ်သာ Owner က **Cancel and refund** နဲ့ MMK ပြန်ထည့်နိုင်ပါတယ်။ **Needs review** ဆိုရင် မှတ်တမ်းထဲက reference၊ wallet နဲ့ ပမာဏကို blockchain မှာ စစ်ပါ။ မသေချာတဲ့ အော်ဒါကို app က ထပ်မလွှဲပါ။
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4c938030c2bd61d3a2dec9a4a5aee946794e2ae273db463f6bcd404be3887429 -->
+
+- **လွှဲမှုကို စစ်ရန်:** TON မပို့ရသေးဘဲ **Queued** ဖြစ်နေတာ ၁ မိနစ်ပြည့်ရင် အော်ဒါကို ပယ်ဖျက်ပြီး MMK ကို လက်ကျန်ထဲ အလိုအလျောက် ပြန်ထည့်ပါတယ်။ Owner ကလည်း Queued ဖြစ်နေစဉ် **Cancel and refund** နှိပ်နိုင်ပါတယ်။ လွှဲမှုစတင်ပြီးသားဆိုရင် chain မှာ ဆက်စစ်ပြီး အတည်ပြုမှ **Sent** ပြပါတယ်။ **Needs review** ဖြစ်လာရင် reference၊ wallet နဲ့ ပမာဏကို blockchain မှာ စစ်ပါ။
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Payment နှင့် delivery
 
